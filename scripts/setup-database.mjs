@@ -27,6 +27,10 @@ try {
   await db.collection("tasks").createIndex({ weddingId: 1, assigneeMemberIds: 1 });
   await db.collection("tasks").createIndex({ weddingId: 1, dueAt: 1 });
   await db.collection("taskComments").createIndex({ weddingId: 1, taskId: 1, createdAt: 1 });
+  await db.collection("guestGroups").createIndex({ weddingId: 1, name: 1 });
+  await db.collection("guests").createIndex({ weddingId: 1, groupId: 1 });
+  await db.collection("eventGuests").createIndex({ weddingId: 1, eventId: 1, guestId: 1 }, { unique: true });
+  await db.collection("eventGuests").createIndex({ weddingId: 1, guestId: 1, status: 1 });
   await db.collection("taskTemplates").createIndex({ weddingId: 1, scope: 1, isActive: 1 });
   const applications = db.collection("taskTemplateApplications");
   await applications.createIndex({ weddingId: 1, actorAuthUserId: 1, key: 1 }, { unique: true });

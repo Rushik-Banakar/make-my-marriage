@@ -6,9 +6,9 @@ This file tracks delivered features and the project's current state. Read it bef
 
 ## Current state
 
-The scaffold and responsive public homepage are complete within their stated scope. The homepage previews use illustrative, read-only data. The private application includes email/password registration, Google login, email-code password recovery, membership-scoped My Weddings, private wedding creation, recoverable deletion and restoration, co-owner invitations, ceremonies and itinerary, a private dashboard, organizer membership with ceremony-scoped permissions, co-owner collaborative tasks, and event-specific task templates. Local QA covers the current co-owner task planning and template import workflows. Public-release verification remains open.
+The scaffold and responsive public homepage are complete within their stated scope. The homepage previews use illustrative, read-only data. The private application includes email/password registration, Google login, email-code password recovery, membership-scoped My Weddings, private wedding creation, recoverable deletion and restoration, co-owner invitations, ceremonies and itinerary, a private dashboard, organizer membership with ceremony-scoped permissions, co-owner collaborative tasks, event-specific task templates, and the Guest & Family Directory. Local QA covers the co-owner task planning, template import and guest directory workflows. Public-release verification remains open.
 
-The latest feature commit is `b3a58f4` (Collaborative Tasks), following `794b9b1` (Members & Permissions) and `373bed7` (private Wedding Dashboard). Event-specific Task Templates and their QA fixes are in the uncommitted working tree. Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary).
+The latest feature commit is `998d96c` (Event-specific Task Templates), following `b3a58f4` (Collaborative Tasks), `794b9b1` (Members & Permissions) and `373bed7` (private Wedding Dashboard). The Guest & Family Directory is in the uncommitted working tree. Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary).
 
 Hosted verification, remote invitation acceptance, independent-inbox signup/reset delivery, a fresh Google callback, timed expiry and administrative revocation remain open. The permissive password policy and remaining authentication review items require attention before public release.
 
@@ -24,7 +24,8 @@ Hosted verification, remote invitation acceptance, independent-inbox signup/rese
 | Private wedding dashboard | Locally verified; deployment pending | `373bed7` |
 | Members & Permissions | Implemented locally for organizer membership and ceremony access; delivery/deployment follow-up remains | `794b9b1`; see milestone 9 |
 | Collaborative Tasks | Locally verified for co-owners. Deployment and delegated access remain open. | `b3a58f4`, milestone 10 |
-| Event-specific Task Templates | Locally verified for co-owners. Hosted verification remains open. | Uncommitted, milestone 11 |
+| Event-specific Task Templates | Locally verified for co-owners. Hosted verification remains open. | `998d96c`, milestone 11 |
+| Guest & Family Directory | Locally verified for co-owners. Hosted verification and delegated access remain open. | Uncommitted, milestone 12 |
 
 **Earlier dashboard verification:** The recorded 1 December dashboard pass passed all 64 tests with Atlas integration enabled, lint, type checking, whitespace checks and the Webpack production build. Its browser checks included signup/login, wedding creation and recovery, ceremonies, partner status, and dashboard widths of 321, 390 and 1281 CSS pixels. The default Turbopack build stalled and was stopped. This documentation update reconciles existing evidence and commits; it does not represent a new application QA run.
 
@@ -281,6 +282,22 @@ Fixed a deadline shifted to the previous date across daylight saving time. New i
 
 **Code review and verification · 1 December 2026.** Reviewed tracked and untracked Task Templates changes against `b3a58f4`. Fixed one request-key isolation issue: template-import outcomes and their unique index now include the authenticated actor, as required by the API design. Co-owners can independently reuse a key without conflicting or receiving each other’s stored result; per-ceremony source deduplication still prevents duplicate tasks. An Atlas regression verifies the same key with different co-owner payloads, plus replay/conflict checks for the original actor. The development indexes were updated. All 73 tests with Atlas enabled, lint, type checking, the Webpack production build and `git diff --check` passed. No other actionable findings remain from this review. Browser QA was not rerun in this review; the earlier recorded evidence and hosted-verification limitations remain separate.
 
+### 12. Guest & Family Directory · 1 December 2026
+
+**In progress for release.** The co-owner directory adapts the Guest Management and Guest & Family Details designs from Stitch. Co-owners can create and edit individual guests and households, select a primary contact, search and filter the roster, and choose ceremony eligibility for each guest. Shared contact details or matching names produce a warning. Archiving a household keeps its guests as individuals. Removing a guest revokes their ceremony eligibility.
+
+Guest records and notes are scoped to the private wedding workspace. The development indexes are provisioned. Delegated guest permissions, invitation delivery, RSVP and hosted verification remain pending. Run `npm run db:setup` in the target environment before deployment.
+
+Implementation verification recorded 72 passing standard tests and a passing Atlas integration test. That Atlas run covered a household with four distinct guest records, individual eligibility, shared-contact warnings, rejection of cross-wedding references, Organizer and outsider denial, stale edits, household archiving and guest eligibility revocation.
+
+**Local QA · 1 December 2026.** In Brave, verified the empty directory, Unicode family names, literal HTML-like notes, email normalization, shared-contact warnings, case-insensitive search combined with ceremony filtering, and distinct eligibility for two family members. Moving the primary contact cleared the family’s primary-contact selection. Archiving preserved guests and their ceremony eligibility as individuals. Removing a guest hid the record and cleared the duplicate warning on the remaining guest. Signed-out access redirected to login. The directory fit at measured widths of 321, 390 and 1304 CSS pixels, with horizontal scrolling confined to the roster table at narrow widths.
+
+Fixed the roster label for retained eligibility on cancelled ceremonies and replaced raw phone-validation output with a country-code hint. Both fixes were retested in Brave. The save control remains disabled until successful navigation completes. Live HTTP checks rejected blank names, invalid phone numbers, cancelled and foreign ceremonies, cross-wedding family and primary-contact references, and stale edits. Atlas confirmed that the guest removed in Brave had revoked eligibility. The disposable account, weddings and directory records were removed.
+
+In the follow-up pass, 72 standard tests, lint, type checking, the Webpack production build and `git diff --check` passed. The full Atlas integration test timed out on both attempts. The targeted directory checks against Atlas passed.
+
+**Code review and verification · 1 December 2026.** An independent read-only review of all staged, unstaged and untracked directory changes against `998d96c` found no actionable issues. It covered tenant authorization, household lifecycle, ceremony eligibility, schemas, UI, indexes and integration additions against the design contracts. Lint, type checking and all 72 standard tests passed. The full Atlas integration test passed when rerun with network access after the sandboxed attempt failed during initial wedding creation and timed out in cleanup. The Webpack production build and `git diff --check` passed. The default Turbopack build stalled and was stopped; the sandboxed Webpack attempt hit an output-directory permission error, and its rerun outside the sandbox passed. Browser QA was not rerun; the earlier browser evidence and hosted-verification limitations remain separate.
+
 ## Agreed feature workflow
 
 Confirmed by the user on 24 November 2026: identify the next feature, discuss and agree its scope and flows, create its UI design in Google Stitch, review and approve that design, then implement it in the website. Do not begin feature implementation before the planning and Stitch design steps are approved. The user subsequently authorized Create a Wedding implementation using the existing Stitch design. Apply the same workflow to future increments.
@@ -293,7 +310,7 @@ Verify remote invitation acceptance and the task planning and template workflows
 - Broader wedding setup (cover media) and additional server-enforced permissions. Initial creation, location/title/description capture, membership listing and private summary access are implemented locally.
 - Guest itineraries, linked event participants and delegated task access. Delegated organizer ceremony and itinerary access is implemented.
 - Persisted budgets, expenses, reports, and authorized exports.
-- Guest/family management, event-specific invitations, RSVP, and analytics.
+- Delegated guest directory access, event-specific invitations, RSVP, and analytics.
 - Wedding website editing and publication.
 - Private media uploads, gallery verification, and authorized album access.
 - Remaining PWA, operational, release, and hosting requirements.

@@ -37,6 +37,7 @@ export function DashboardOverview({ dashboard }: {
         <Link className="account-button" href={schedule + "?edit=new"}>Add a ceremony</Link>
         <Link className="account-button subtle" href={schedule}>Open itinerary</Link>
         <Link className="account-button subtle" href={base + "/tasks"}>Task Planner</Link>
+        <Link className="account-button subtle" href={base + "/guests"}>Guest &amp; Family Directory</Link>
         <Link className="account-button subtle" href={base + "/partner"}>
           {planning.partnerStatus === "notInvited" ? "Invite your partner" : "Manage partner"}
         </Link>
