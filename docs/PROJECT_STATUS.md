@@ -1,14 +1,29 @@
 # Make My Marriage project status
 
-Last updated: 25 November 2026
+Last updated: 1 December 2026
 
 This file tracks delivered features and the project's current state. Read it before starting feature work and update it when a major feature is delivered or its status materially changes.
 
 ## Current state
 
-The application scaffold and responsive public homepage are complete within their stated scope. The homepage shows illustrative, read-only wedding data and offers separate Sign up and Log in actions. Local authentication supports verified email/password registration, password or Google login, and email-code password recovery. Signed-in users can create a private draft wedding, view active memberships and open a protected summary. Single-owner weddings support confirmed, recoverable deletion and restoration. API request metadata and wedding lifecycle audit events are persisted in MongoDB. Partner invitations now support verified-email acceptance into the second Admin seat. Local browser acceptance passed using a synthetic invitation. The user confirmed real inbox receipt. Acceptance from another device still needs verification on a reachable deployment.
+The scaffold and responsive public homepage are complete within their stated scope. The homepage previews use illustrative, read-only data. The private application now includes verified email/password registration, Google login, email-code password recovery, membership-scoped My Weddings, private wedding creation, recoverable deletion/restoration, co-owner invitations, ceremonies and itinerary, and a private dashboard with countdown, partner status and upcoming ceremonies. These workflows have local verification evidence; the application is not marked ready for public release.
 
-Wedding creation, deletion and restoration shipped in `17c65ad`. Co-owner invitations and Gmail delivery shipped in `912b2d8`. General-customer readiness and external-device acceptance still require verification on a reachable deployment.
+The latest feature commit is `373bed7` — Implemented and tested the private Wedding Dashboard. Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary). The 1 December regression pass also records browser-facing session renewal and website-address release/reuse fixes.
+
+Hosted verification, remote invitation acceptance, independent-inbox signup/reset delivery, a fresh Google callback, timed expiry and administrative revocation remain open. The permissive password policy and remaining authentication review items require attention before public release.
+
+| Feature | Current status | Evidence / commit |
+| --- | --- | --- |
+| Application scaffold | Complete for the foundation | `9f94d7f` |
+| Public homepage and sample workspace | Complete for public presentation; sample data only | `9243f0e` |
+| Registration, login, recovery and session renewal | Implemented and locally verified; release checks remain | `b3a100a`, `50de657`, `3818862`; 1 December regression pass |
+| Wedding creation and saved details | Complete for local private-draft scope | `17c65ad` |
+| Recoverable deletion, restoration, request logs and audit events | Complete for local single-owner scope; no permanent erasure | `17c65ad`; address-release refinement in `373bed7` |
+| Partner invitations and second Admin seat | Locally verified; remote acceptance pending | `912b2d8` |
+| Co-owner ceremonies and itinerary | Locally verified; broader roles and guest flows pending | `8456060` |
+| Private wedding dashboard | Locally verified; deployment pending | `373bed7` |
+
+**Verification record:** The latest recorded 1 December pass passed all 64 tests with Atlas integration enabled, lint, type checking, whitespace checks and the Webpack production build. Its browser checks included signup/login, wedding creation and recovery, ceremonies, partner status, and dashboard widths of 321, 390 and 1281 CSS pixels. The default Turbopack build stalled and was stopped. This documentation update reconciles existing evidence and commits; it does not represent a new application QA run.
 
 ## Scope references
 
@@ -47,11 +62,11 @@ Stitch provides the visual reference. Where its mockups suggest features beyond 
   - Separate Sign up and Log in actions in the header and sample-workspace links in the hero.
   - MVP-aligned wording for couple co-ownership, organizer permissions, recorded INR expenses, per-person/event RSVP, and manual invitation sharing.
 - **Verified:** `npm run lint`, `npm run typecheck`, and `npm run build` passed. The homepage returned HTTP 200. Browser checks covered preview controls, FAQs, section links, mobile navigation, and responsive widths; no console errors or broken section links were found. Smooth scrolling and section landing positions were checked after the navigation changes. A separate read-only review found no actionable issues.
-- **Boundary:** The homepage previews are illustrative and read-only. Account access is documented below. Wedding creation, invitation delivery, RSVP submission, expense exports, and private gallery access remain future work.
+- **Boundary:** The homepage previews are illustrative and read-only. Account access, wedding creation and co-owner invitations are implemented separately below. RSVP submission, expense exports and private gallery access remain future work; the public previews do not perform those operations.
 
 ### 3. Google sign-in and protected My Weddings entry
 
-- **Status:** In progress — implementation, local checks, and the core live Google/MongoDB journey verified; session-cookie refresh fix and additional expiry/multi-account isolation checks pending.
+- **Status:** In progress — implementation and core local journeys verified, including browser-facing session renewal; remaining hosted, provider callback, expiry and revocation checks pending.
 - **Progress recorded:** 19 November 2026.
 - **Commits:** `b3a100a` — Add Google authentication and protected My Weddings; `50de657` — registration and existing-account feedback; `3818862` — database connection recovery.
 - **Visual references:** Stitch Login & Sign Up desktop screen `2a4afe4273454d29b4ac5ad7a9917447` and My Weddings desktop screen `dbc8929e4a604fa2be2ca57ed9430161` in the existing project.
@@ -66,7 +81,7 @@ Stitch provides the visual reference. Where its mockups suggest features beyond 
 - **Live verification:** Development settings were copied from `.env.example` into ignored `.env.local`, and the tracked example was restored to safe placeholders. After restarting the server, Atlas connectivity and the unique indexes on user email, session token, and rate-limit key were confirmed. The provider session endpoint returned HTTP 200 with null for an anonymous request. The enabled Google button opened the Google sign-in page. The user completed Google login in Edge; My Weddings showed the signed-in identity and an empty membership list. Reopening the page preserved the session, and an authenticated `/api/v1/weddings` request returned an empty data list. Sign-out returned to login, and a subsequent visit to `/weddings` redirected to login.
 - **Verification limit:** Explicit expiry, administrative revocation independent of sign-out, multi-account isolation, and memberships for existing weddings remain unverified against the live database. Automated tests cover mocked session handling and query scope but do not replace these checks. No real wedding data was created during this verification.
 - **Review:** A read-only subagent review against `origin/dev` at `f8497da` covered staged, unstaged, and untracked changes. It reported one P2 issue in `src/lib/auth/server.ts`, `getSession`: server-side session reads could extend the database expiry without delivering the refreshed cookie to the browser. No additional actionable findings were reported. The 1 December local regression pass records the fix and renewal test.
-- **Follow-up:** Finish the remaining session and account checks in [AUTH_SETUP.md](AUTH_SETUP.md) before marking this milestone complete. Email OTP, profile editing, wedding creation, invitation acceptance, and dashboard entry are separate increments.
+- **Follow-up:** Finish the remaining session and account checks in [AUTH_SETUP.md](AUTH_SETUP.md) before marking this milestone complete. Email verification, code-based password recovery, wedding creation, co-owner acceptance and dashboard entry are recorded below. OTP-based login and profile editing remain future increments.
 
 #### Single Google account-entry refinement (superseded)
 
@@ -122,11 +137,11 @@ Stitch provides the visual reference. Where its mockups suggest features beyond 
 - **Review:** A separate read-only reviewer checked staged, unstaged, and untracked changes against `origin/dev` at `50de657d97ea12c15e98ad35703f47f7d7becff8` on 24 November 2026. No actionable regressions were found and `git diff --check` passed. This review did not rerun tests or builds and does not close the earlier authentication findings.
 - **Remaining:** Non-temporary IP rules do not cover future ISP/VPN IP changes; a stable network or a local replica set is required to avoid this dependency. General-recipient email delivery, session renewal, and the other existing authentication follow-ups remain open. Newly delivered verification/reset emails were not tested in this pass. No lifetime availability or permanent free-tier guarantee is made.
 
-#### Current code review
+#### Authentication review findings and disposition
 
-- **Reviewed:** 21 November 2026. Review covered tracked changes and new authentication files in the working tree.
+- **Reviewed:** 21 November 2026. Review covered tracked changes and new authentication files in the working tree. Dispositions below include the recorded 1 December follow-up; historical QA sections retain their original verification context.
 - **P1, public release:** Signup and recovery accept one-character passwords. Local tests intentionally exercise this policy. Require a stronger minimum before hosted password authentication and plan recovery for accounts already using very short passwords.
-- **P2, session renewal:** Protected pages and application API routes use a session read that can extend expiry in MongoDB and discard the refreshed cookie header. Add a browser-facing renewal path and verify renewal across the update interval.
+- **P2, session renewal — locally resolved:** The 1 December fix separates read-only server authorization from browser-facing renewal on organizer navigation/focus. A time-shifted regression verified the replacement cookie across the renewal interval. Timed expiry and administrative revocation checks remain open.
 - **P2, recovery delivery:** Reset requests are rate-limited by source IP and route. Add a recipient-level cooldown so requests from multiple sources cannot flood one inbox or supersede a code while the member is entering it.
 - **P2, hosted sender configuration:** The test sender satisfies the app's delivery configuration check even on the hosted runtime. It can send only to the Resend account inbox. Validate the hosted sender configuration and verify delivery to a separate test address before publishing signup and reset.
 
@@ -140,7 +155,7 @@ Stitch provides the visual reference. Where its mockups suggest features beyond 
 
 ### 4. Create a Wedding — initial private draft
 
-- **Status:** Complete for locally verified initial draft creation; the broader wedding onboarding milestone remains in progress. Changes are uncommitted.
+- **Status:** Complete for locally verified initial draft creation; the broader wedding onboarding milestone remains in progress. Delivered in `17c65ad`.
 - **Progress recorded:** 24 November 2026.
 - **Design:** User authorized implementation after confirming the existing Stitch UI. Retrieved **Create Wedding & Onboarding (Desktop)**, screen `e125743f9bbe48e0bd7d9abb2b1c1f32` in project `17422732686462823613`, including HTML and screenshot through the Stitch connector. The screen depicts the Celebrations step of a larger wizard. Its stepper, two-column form/live preview layout, Newsreader/Manrope typography, mint/forest palette and gold accents were adapted to Couple Details → Wedding Details → Review & Create. See [source and scope notes](CREATE_WEDDING.md) and [retrieved HTML](design/create-wedding-stitch.html).
 - **Delivered:**
@@ -154,7 +169,7 @@ Stitch provides the visual reference. Where its mockups suggest features beyond 
 
 #### Wedding onboarding details — 24 November 2026
 
-- **Status:** Complete for locally verified details capture; hosted verification remains open. Uncommitted.
+- **Status:** Complete for locally verified details capture; hosted verification remains open. Delivered in `17c65ad`.
 - **Delivered:** Retained Couple Details → Wedding Details → Review & Create. Wedding Details now collects date, city/location, optional wedding title and description, then timezone and website address. Location may be left blank while plans are undecided. The user subsequently requested removal of the name-based suggestions and hashtag field; both were removed from the form, preview, review, validation, writes and detail response. Review and private workspace show the saved details. The website address label and help explain that it reserves a unique URL name for a future unpublished website.
 - **Contract:** Added optional `location`, `title` and `description` fields to validated creation, transactional persistence and membership-protected detail reads. Existing records and callers remain compatible. Increased the JSON limit to 16 KiB for descriptions and Unicode text; documented bounds and the additive contract extension in [CREATE_WEDDING.md](CREATE_WEDDING.md).
 - **Fix:** Trim timezone input consistently during conversion and preview formatting so trailing whitespace cannot crash the unsaved form.
@@ -164,14 +179,16 @@ Stitch provides the visual reference. Where its mockups suggest features beyond 
 
 ### 5. Recoverable wedding deletion and request logging
 
-- **Status:** Complete for the locally verified single-owner development scope. Uncommitted; broader retention, co-owner consent and production release work remain open.
+- **Status:** Complete for the locally verified single-owner development scope. Delivered in `17c65ad`; broader retention, co-owner consent and production release work remain open.
 - **Progress recorded:** 25 November 2026; implementation and QA began on 24 November.
-- **Delivered:** Owners can delete from the wedding card or workspace using an exact-address confirmation. The transaction retains the wedding with deletion markers, unpublishes the site and appends an audit event. Deleted weddings disappear from active lists and detail access. The deleting active Admin can restore from `/weddings/deleted`; restoration preserves contents and never republishes. Managers/outsiders cannot mutate the lifecycle, and multi-owner deletion is blocked pending a shared-consent workflow. Slugs remain reserved.
+- **Delivered:** Owners can delete from the wedding card or workspace using an exact-address confirmation. The transaction retains the wedding with deletion markers, unpublishes the site and appends an audit event. Deleted weddings disappear from active lists and detail access. The deleting active Admin can restore from `/weddings/deleted`; restoration preserves contents and never republishes. Managers/outsiders cannot mutate the lifecycle, and multi-owner deletion is blocked pending a shared-consent workflow. As of the 1 December refinement in `373bed7`, deletion releases the website address. Restoration reuses it if available or requires a replacement when claimed; see [the lifecycle contract](WEDDING_LIFECYCLE.md).
 - **Logging:** All implemented application API handlers and Better Auth GET/POST handlers emit safe server request metadata and persist `requestLogs` with a verified 30-day TTL. Creation/deletion/restoration append `auditEvents`. Passwords, codes, cookies, tokens, raw URLs and bodies are excluded. Logging failures preserve the application response and emit a safe console diagnostic. See [the lifecycle and logging contract](WEDDING_LIFECYCLE.md).
 - **Verification:** 56 standard tests, the opt-in Atlas integration test, lint, type checking and the Webpack production build passed. Browser tests covered delete/cancel/incorrect confirmation, blocked deleted-detail access and successful restoration. Live API checks covered anonymous and cross-account access, origin checks, identity injection, typed confirmation and reserved slug collisions. A fresh synthetic customer registered, verified email using local capture, logged in, created/refreshed/deleted/restored a wedding, and logged in after a live API password reset that revoked the old session. Targeted 320px/1280px workspace checks passed. Full cases and limits are in [QA_REPORT_2026-11-25.md](QA_REPORT_2026-11-25.md).
 - **Database and Compass:** Opened **Make My Marriage — site database** against the site's configured Atlas database, `make_my_marriage_dev`, and refreshed its overview so `requestLogs` appears. The user changed networks during QA; after explicit authorization, only Atlas's current single-IP rule was added. Atlas showed Active, and a fresh TLS connection and ping passed. Direct inspection verified the browser fixture's four lifecycle events and 40 safe request-log records at that point.
 - **Cleanup:** Temporary loopback synthetic email capture was stopped and the site restarted with its normal saved environment. Saved Resend configuration remained present and Mailpit disabled. The temporary runner files were removed. The browser session was signed out, its viewport override reset, and signed-out `/weddings/new` redirected to login. Two synthetic QA accounts and one recoverable deleted QA wedding remain for traceability; existing user weddings were untouched.
 - **Limits:** This is recoverable deletion, not permanent erasure. Purging, data retention, shared owner consent and media cleanup remain separate policy and implementation work. General-recipient delivery with the existing test sender, session renewal/expiry, Google linking, hosted testing and prior authentication findings remain open. Future public-IP changes can require another Atlas access-list update.
+
+**Website address release · 1 December 2026.** Deleting a wedding now unpublishes its site and frees the address for reuse. Recovering the wedding uses its original address if available or asks for a replacement if another wedding claimed it. The Atlas integration test verified release, reuse, conflict handling, restore with a new address, and reuse of addresses on older deleted records. [Wedding lifecycle](WEDDING_LIFECYCLE.md)
 
 #### Wedding review fixes — 25 November 2026
 
@@ -187,7 +204,7 @@ Stitch provides the visual reference. Where its mockups suggest features beyond 
 - **Blocking normal customer flow:** The configured Resend test sender could not deliver verification to the new synthetic address or a reset code to the verified synthetic account. The UI still showed check-email/code-entry feedback, and the new customer could not complete verification. General-recipient sender configuration and real independent-inbox delivery must be verified before onboarding/recovery can be marked complete.
 - **Scope and cleanup:** No application code was changed by the tester. The user chose to retain the restored browser test wedding and the new unverified test account after automatic review blocked permanent cleanup. Existing user weddings were untouched; test sessions were signed out and normal saved email settings remained in use. Shared working-tree logging/setup edits were preserved. See [the fresh manual pass and case table](QA_REPORT_2026-11-25.md#fresh-manual-readiness-pass--25-november-2026).
 
-### Partner invitations — 25 November 2026
+### 6. Partner invitations — 25 November 2026
 
 **Status: In progress for release.** Commit `912b2d8`. Implemented the desktop and mobile Invite Your Partner designs and recipient acceptance in the private wedding flow. From the wedding summary, an Admin can send, resend, correct or cancel an invitation and see whether the other seat is filled. Links expire after seven days. The web flow keeps the token in the email link fragment and uses request bodies for review and acceptance. MongoDB stores its keyed hash. A transaction consumes the invitation and assigns the vacant bride or groom Admin seat to the matching verified account. The existing multi-owner deletion guard remains enforced.
 
@@ -199,23 +216,17 @@ Stitch provides the visual reference. Where its mockups suggest features beyond 
 
 **Regression checks.** In Brave, a synthetic invitation remained available from a second tab opened at the verification destination, after visiting the password reset page and returning to login. The verified test account accepted and reached the private workspace as the second co-owner. Live HTTP checks verified invitation listing, revocation, repeat revocation rejection and one corresponding audit event. Atlas integration verified the wedding lifecycle, tenant boundaries, invitation expiry, cancellation, replacement audit, cooldown and simultaneous acceptance. The browser and API fixtures were removed. Actual OTP delivery during this pass, remote acceptance and the full signed-in mobile layout matrix remain open.
 
-## Agreed feature workflow
+### 7. Wedding Events & Itinerary · 25 November 2026
 
-**Website address release · 1 December 2026.** Deleting a wedding now unpublishes its site and frees the address for reuse. Recovering the wedding uses its original address if available or asks for a replacement if another wedding claimed it. The Atlas integration test verified release, reuse, conflict handling, restore with a new address, and reuse of addresses on older deleted records. [Wedding lifecycle](WEDDING_LIFECYCLE.md)
-
-Confirmed by the user on 24 November 2026: identify the next feature, discuss and agree its scope and flows, create its UI design in Google Stitch, review and approve that design, then implement it in the website. Do not begin feature implementation before the planning and Stitch design steps are approved. The user subsequently authorized Create a Wedding implementation using the existing Stitch design. Apply the same workflow to future increments.
-
-## Remaining work
-
-### Wedding Events & Itinerary · 25 November 2026
+**Status:** Locally verified; broader event permissions and hosted verification remain open. **Commit:** `8456060`.
 
 The initial co-owner planning flow is implemented locally using the desktop itinerary and ceremony editor from Stitch, with a single-column mobile layout. Both owners can create custom ceremonies, update times and logistics, and change event status. Scheduled ceremonies form the day-by-day itinerary in the wedding timezone. Events default to invitation-only. Concurrent edits from the editor use a version check.
 
 Lint, type checking, 63 standard tests and the production build passed. The separate Atlas integration test verified ordering, edits by the second owner, preservation of omitted fields, stale-version rejection, cancelled-event filtering and denial to an unrelated account. In Brave, a co-owner created a custom ceremony, edited its name, refreshed to confirm persistence and cancelled it. The ceremony remained accessible in the event list and disappeared from the scheduled itinerary. Live HTTP checks covered signed-out denial, end-before-start validation, stale edits and cancellation. Guest itineraries, linked participants and delegated manager access belong to the later guest and permissions flows. Dedicated mobile visual verification remains open.
 
-### Private Wedding Dashboard · 30 November 2026
+### 8. Private Wedding Dashboard · 30 November 2026
 
-**In progress for release.** The existing wedding workspace now shows the wedding date and countdown in its saved timezone, partner invitation status, and up to four future scheduled ceremonies. Co-owners can open the itinerary, add a ceremony, or manage their partner invitation. The responsive view adapts the desktop and mobile Admin Wedding Dashboard screens from Stitch. The authenticated dashboard endpoint returns wedding data only to active members, with the planning panels restricted to Admins.
+**In progress for release.** Commit `373bed7`. The existing wedding workspace now shows the wedding date and countdown in its saved timezone, partner invitation status, and up to four future scheduled ceremonies. Co-owners can open the itinerary, add a ceremony, or manage their partner invitation. The responsive view adapts the desktop and mobile Admin Wedding Dashboard screens from Stitch. The authenticated dashboard endpoint returns wedding data only to active members, with the planning panels restricted to Admins.
 
 Lint, type checking, the production build, 63 standard tests, and the separate Atlas integration test passed at initial delivery. The Atlas test covered the local wedding date boundary, joined status, upcoming ceremony filtering, cancellation visibility for the second co-owner, and unrelated-account denial. The 1 December pass below covers signed-in and signed-out browser checks. Production deployment remains pending. Task, finance, and RSVP panels depend on their respective modules.
 
@@ -227,9 +238,15 @@ Fixed the wizard preview crash during partial-year entry and prevented interacti
 
 The final suite passed all 64 tests with the Atlas integration enabled. Lint, type checking, `git diff --check` and the Webpack production build passed. The default Turbopack build stalled and was stopped.
 
+## Agreed feature workflow
+
+Confirmed by the user on 24 November 2026: identify the next feature, discuss and agree its scope and flows, create its UI design in Google Stitch, review and approve that design, then implement it in the website. Do not begin feature implementation before the planning and Stitch design steps are approved. The user subsequently authorized Create a Wedding implementation using the existing Stitch design. Apply the same workflow to future increments.
+
+## Remaining work
+
 Initial wedding creation, co-owner acceptance and the co-owner ceremony flow are locally verified. Verify remote acceptance on a reachable deployment. Broader event permissions remain a future increment. The design documents govern implementation scope and sequencing.
 
-- Timed session-expiry and administrative revocation checks, remaining account/profile checks and development-only OTP login requirements.
+- Public-release authentication follow-ups: stronger password minimum, recipient-level reset cooldown, hosted sender validation and independent-inbox delivery, fresh Google callback/linking checks, timed session expiry and administrative revocation. Account/profile checks and development-only OTP login requirements remain separate work.
 - Broader wedding setup (cover media) and additional server-enforced permissions. Initial creation, location/title/description capture, membership listing and private summary access are implemented locally.
 - Guest and delegated-manager itineraries, linked event participants, tasks and task templates.
 - Persisted budgets, expenses, reports, and authorized exports.
