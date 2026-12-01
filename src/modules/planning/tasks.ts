@@ -3,6 +3,7 @@ import { ObjectId, type ClientSession, type Db, type WithId } from "mongodb";
 import { getDatabase } from "@/lib/db/mongodb";
 import { findActiveWeddingMember, findWeddingAdmin } from "@/lib/permissions/wedding-access";
 import { createTaskSchema, patchTaskSchema, taskCommentSchema, type Task } from "@/modules/planning/tasks-schema";
+import { templateDeadline, type TaskTemplate, type TemplateItem } from "@/modules/planning/task-template-schema";
 
 export class TaskError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -16,6 +17,7 @@ function objectId(value: string) {
 type TaskRecord = Omit<Task, "id" | "eventId" | "dueAt" | "assigneeMemberIds"> & {
   weddingId: ObjectId; eventId: ObjectId | null; dueAt: Date | null; assigneeMemberIds: ObjectId[];
   createdByAuthUserId: string; createdAt: Date; updatedAt: Date;
+  sourceTemplate?: { templateId: string; templateVersion: number; itemKey: string; eventId: ObjectId };
 };
 type CommentRecord = { weddingId: ObjectId; taskId: ObjectId; authorAuthUserId: string; body: string; createdAt: Date };
 function publicTask(task: WithId<TaskRecord>): Task {
@@ -25,13 +27,13 @@ function publicTask(task: WithId<TaskRecord>): Task {
     dueAt: task.dueAt?.toISOString() ?? null, assigneeMemberIds: task.assigneeMemberIds.map(id => id.toHexString()),
   };
 }
-async function requireTaskAccess(weddingId: ObjectId, actor: string) {
+export async function requireTaskAccess(weddingId: ObjectId, actor: string) {
   if ((await findActiveWeddingMember(weddingId, actor))?.role !== "admin") throw missing();
 }
 function activeCoOwners(weddingId: ObjectId) {
   return { weddingId, role: "admin", status: "active" };
 }
-async function taskWrite<T>(weddingId: ObjectId, actor: string, write: (db: Db, session: ClientSession) => Promise<T>) {
+export async function taskWrite<T>(weddingId: ObjectId, actor: string, write: (db: Db, session: ClientSession) => Promise<T>) {
   const db = await getDatabase();
   return db.client.withSession(session => session.withTransaction(async () => {
     if (!await findWeddingAdmin(db, weddingId, actor, session)) throw missing();
@@ -101,12 +103,36 @@ export async function saveTask(wid: string, actor: string, input: unknown, taskI
     }, { session }) !== assigneeMemberIds.length) throw new TaskError(422, "Choose active co-owners from this wedding.");
 
     const record = { ...fields, _id, weddingId, eventId, assigneeMemberIds,
+      ...(existing?.sourceTemplate ? { sourceTemplate: existing.sourceTemplate } : {}),
       dueAt: fields.dueAt ? new Date(fields.dueAt) : null, version: (existing?.version ?? 0) + 1,
       createdByAuthUserId: existing?.createdByAuthUserId ?? actor, createdAt: existing?.createdAt ?? now, updatedAt: now };
     if (existing) await tasks.replaceOne({ weddingId, _id }, record, { session });
     else await tasks.insertOne(record, { session });
     return publicTask(record);
   });
+}
+
+export async function insertTemplateTasks(db: Db, session: ClientSession, input: {
+  weddingId: ObjectId; eventId: ObjectId; actor: string; eventStart: Date; timezone: string;
+  template: TaskTemplate; items: TemplateItem[];
+}) {
+  const { weddingId, eventId, actor, eventStart, timezone, template, items } = input;
+  const tasks = db.collection<TaskRecord>("tasks");
+  const existing = await tasks.find({ weddingId, "sourceTemplate.eventId": eventId, "sourceTemplate.templateId": template.id },
+    { session, projection: { sourceTemplate: 1 } }).toArray();
+  const imported = new Set(existing.map(task => task.sourceTemplate?.itemKey));
+  const now = new Date();
+  const records = items.filter(item => !imported.has(item.key)).map(item => {
+    const dueAt = templateDeadline(eventStart, item.relativeDueDays, timezone);
+    if (!dueAt) throw new TaskError(422, "A task deadline falls outside the supported date range.");
+    return {
+      _id: new ObjectId(), weddingId, eventId, title: item.title, description: "", status: "todo" as const,
+      priority: item.priority, dueAt, assigneeMemberIds: [], version: 1, createdByAuthUserId: actor, createdAt: now, updatedAt: now,
+      sourceTemplate: { templateId: template.id, templateVersion: template.version, itemKey: item.key, eventId },
+    };
+  });
+  if (records.length) await tasks.insertMany(records, { session });
+  return records.map(task => task._id.toHexString());
 }
 
 export async function listTaskComments(wid: string, actor: string, taskId: string) {

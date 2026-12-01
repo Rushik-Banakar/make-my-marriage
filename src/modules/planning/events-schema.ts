@@ -21,7 +21,7 @@ export function localMinute(instant: string, timezone: string) {
   return p.year + "-" + p.month + "-" + p.day + "T" + p.hour + ":" + p.minute;
 }
 
-export function toInstant(local: string, timezone: string) {
+export function toInstant(local: string, timezone: string, nonexistentTime: "reject" | "shiftForward" = "reject") {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
   const target = Date.parse(local + ":00Z");
   if (!Number.isFinite(target)) return null;
@@ -30,6 +30,8 @@ export function toInstant(local: string, timezone: string) {
     const sample = new Date(target + delta).toISOString();
     return Date.parse(localMinute(sample, timezone) + ":00Z") - Date.parse(sample);
   });
-  const candidates = offsets.filter(Number.isFinite).map(offset => new Date(target - offset).toISOString()).sort();
-  return candidates.find(candidate => localMinute(candidate, timezone) === local) ?? null;
+  const candidates = offsets.filter(Number.isFinite).map(offset => new Date(target - offset).toISOString()).sort()
+    .map(instant => ({ instant, wallTime: localMinute(instant, timezone) }));
+  return candidates.find(candidate => candidate.wallTime === local)?.instant ??
+    (nonexistentTime === "shiftForward" ? candidates.find(candidate => candidate.wallTime > local)?.instant : undefined) ?? null;
 }

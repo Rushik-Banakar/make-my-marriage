@@ -30,7 +30,7 @@ afterAll(async () => {
   const weddings = await db.collection("weddings").find({ createdByAuthUserId: owner }).toArray();
   const members = await db.collection("weddingMembers").find({ authUserId: owner }).toArray();
   const ids = [...weddings.map((w) => w._id), ...members.map((m) => m.weddingId as ObjectId)];
-  for (const name of ["tasks", "taskComments", "events", "memberPermissions", "memberInvites", "weddingMembers", "weddingSites", "weddingBudgets", "weddingPlans", "storageUsage", "auditEvents"]) {
+  for (const name of ["taskTemplates", "taskTemplateApplications", "tasks", "taskComments", "events", "memberPermissions", "memberInvites", "weddingMembers", "weddingSites", "weddingBudgets", "weddingPlans", "storageUsage", "auditEvents"]) {
     await db.collection(name).deleteMany({ weddingId: { $in: ids } });
   }
   await db.collection("weddings").deleteMany({ _id: { $in: ids }, createdByAuthUserId: owner });
@@ -193,6 +193,35 @@ it.skipIf(!enabled)("commits the full bundle, enforces concurrent slug uniquenes
   await expect(saveTask(created!.id, owner, { expectedVersion: task.version, status: "todo" }, task.id))
     .rejects.toMatchObject({ status: 409 });
   expect((await getWeddingDashboard(created!.id, owner, dashboardTime))?.planning?.dueTasks).toEqual([]);
+  const { applyTaskTemplate, createTaskTemplate, listTaskTemplates } = await import("@/modules/planning/task-templates");
+  const template = await createTaskTemplate(created!.id, owner, {
+    name: "Family checklist", eventType: "Mehendi",
+    items: [{ title: "Confirm refreshments", relativeDueDays: -2, priority: "high" }],
+  });
+  expect((await listTaskTemplates(created!.id, outsider)).some(item => item.id === template.id)).toBe(true);
+  expect((await listTaskTemplates(foreignWedding.id, owner)).some(item => item.id === template.id)).toBe(false);
+  const applyInput = { eventId: earlier.id, items: [{ key: "1", title: "Confirm family refreshments" }] };
+  await expect(applyTaskTemplate(created!.id, manager.id, template.id, applyInput)).rejects.toMatchObject({ status: 404 });
+  await expect(applyTaskTemplate(created!.id, owner, template.id, { eventId: foreignEvent.id })).rejects.toMatchObject({ status: 404 });
+  const applications = await Promise.all([
+    applyTaskTemplate(created!.id, owner, template.id, applyInput, "template-first"),
+    applyTaskTemplate(created!.id, outsider, template.id, applyInput, "template-second"),
+  ]);
+  const ids = applications.flatMap(result => result.createdTaskIds);
+  expect(ids).toHaveLength(1);
+  expect(await applyTaskTemplate(created!.id, owner, template.id, applyInput, "template-first")).toEqual(applications[0]);
+  await expect(applyTaskTemplate(created!.id, owner, template.id, { eventId: earlier.id }, "template-first"))
+    .rejects.toMatchObject({ status: 409 });
+  await expect(applyTaskTemplate(created!.id, outsider, template.id, {
+    ...applyInput, items: [{ key: "1", title: "Another owner’s customization" }],
+  }, "template-first")).resolves.toEqual({ createdTaskIds: [], alreadyApplied: true });
+  expect(await db.collection("taskTemplateApplications").countDocuments({ weddingId, key: "template-first" })).toBe(2);
+  const imported = await saveTask(created!.id, outsider, {
+    expectedVersion: 1, title: "Refreshments are confirmed", status: "completed", eventId: null,
+  }, ids[0]);
+  expect(imported).toMatchObject({ title: "Refreshments are confirmed", status: "completed", priority: "high" });
+  expect(await applyTaskTemplate(created!.id, owner, template.id, applyInput))
+    .toEqual({ createdTaskIds: [], alreadyApplied: true });
   await expect(changeManager(created!.id, owner, adminMember.id, { expectedVersion: 0, grants: [] }, true)).rejects.toMatchObject({ status: 404 });
   await changeManager(created!.id, owner, member.id, { expectedVersion: member.version + 1, grants: [] }, true);
   await expect(readEvents(created!.id, manager.id)).rejects.toMatchObject({ status: 404 });
@@ -220,4 +249,4 @@ it.skipIf(!enabled)("commits the full bundle, enforces concurrent slug uniquenes
   const expiredManagerToken = lastToken();
   await db.collection("memberInvites").updateOne({ _id: new ObjectId(replaced.inviteId) }, { $set: { expiresAt: new Date(0) } });
   await expect(recipientManagerInvite(expiredManagerToken, { ...manager, email: retryRecipient }, true)).rejects.toMatchObject({ status: 404 });
-}, 60000);
+}, 90000);

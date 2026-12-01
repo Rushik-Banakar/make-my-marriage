@@ -27,6 +27,18 @@ try {
   await db.collection("tasks").createIndex({ weddingId: 1, assigneeMemberIds: 1 });
   await db.collection("tasks").createIndex({ weddingId: 1, dueAt: 1 });
   await db.collection("taskComments").createIndex({ weddingId: 1, taskId: 1, createdAt: 1 });
+  await db.collection("taskTemplates").createIndex({ weddingId: 1, scope: 1, isActive: 1 });
+  const applications = db.collection("taskTemplateApplications");
+  await applications.createIndex({ weddingId: 1, actorAuthUserId: 1, key: 1 }, { unique: true });
+  // Replace the early development index that incorrectly shared request keys between co-owners.
+  const legacyIndex = (await applications.listIndexes().toArray()).find(index =>
+    index.name === "weddingId_1_key_1" && index.unique &&
+    JSON.stringify(index.key) === JSON.stringify({ weddingId: 1, key: 1 }));
+  if (legacyIndex) await applications.dropIndex(legacyIndex.name);
+  await db.collection("tasks").createIndex(
+    { weddingId: 1, "sourceTemplate.eventId": 1, "sourceTemplate.templateId": 1, "sourceTemplate.itemKey": 1 },
+    { unique: true, partialFilterExpression: { "sourceTemplate.itemKey": { $exists: true } } },
+  );
   await invites.createIndex({ tokenHash: 1 }, { unique: true });
   await invites.createIndex({ weddingId: 1, status: 1 });
   await db.collection("partnerInviteSendLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });

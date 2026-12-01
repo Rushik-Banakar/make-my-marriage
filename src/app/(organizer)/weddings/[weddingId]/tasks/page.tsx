@@ -49,7 +49,10 @@ export default async function TasksPage({ params, searchParams }: Props) {
       <Link className="account-text-link" href={edit ? base : "/weddings/" + wedding.id}>← {edit ? "Task Planner" : "Wedding dashboard"}</Link>
       <div className="tasks-heading"><div><h1>{task ? task.title : edit ? "Create task" : "Task Planner"}</h1>
         <p>{wedding.title || wedding.brideName + " & " + wedding.groomName}</p></div>
-        {!edit && <Link className="account-button" href={base + "?edit=new"}>+ Create task</Link>}</div>
+        {!edit && <div className="task-form-actions">
+          <Link className="account-button subtle" href={"/weddings/" + wedding.id + "/task-templates"}>Task Templates</Link>
+          <Link className="account-button" href={base + "?edit=new"}>+ Create task</Link>
+        </div>}</div>
       {edit ? <div className="task-detail-grid">
         <TaskEditor key={task ? task.id + ":" + task.version : "new"} base={base} task={task} timezone={wedding.timezone} ceremonies={ceremonies} owners={owners} />
         {task && <section className="wedding-setup-card task-comments"><h2>Comments</h2>
