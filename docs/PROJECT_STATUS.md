@@ -6,7 +6,7 @@ This file tracks delivered features and the project's current state. Read it bef
 
 ## Current state
 
-The scaffold and responsive public homepage are complete within their stated scope. The homepage previews use illustrative, read-only data. The private application now includes verified email/password registration, Google login, email-code password recovery, membership-scoped My Weddings, private wedding creation, recoverable deletion/restoration, co-owner invitations, ceremonies and itinerary, and a private dashboard with countdown, partner status and upcoming ceremonies. These workflows have local verification evidence; the application is not marked ready for public release.
+The scaffold and responsive public homepage are complete within their stated scope. The homepage previews use illustrative, read-only data. The private application now includes verified email/password registration, Google login, email-code password recovery, membership-scoped My Weddings, private wedding creation, recoverable deletion/restoration, co-owner invitations, ceremonies and itinerary, a private dashboard with countdown, partner status and upcoming ceremonies, and organizer membership with ceremony-scoped permissions. These workflows have local verification evidence; the application is not marked ready for public release.
 
 The latest feature commit is `373bed7` — Implemented and tested the private Wedding Dashboard. Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary). The 1 December regression pass also records browser-facing session renewal and website-address release/reuse fixes.
 
@@ -22,8 +22,9 @@ Hosted verification, remote invitation acceptance, independent-inbox signup/rese
 | Partner invitations and second Admin seat | Locally verified; remote acceptance pending | `912b2d8` |
 | Co-owner ceremonies and itinerary | Locally verified; broader roles and guest flows pending | `8456060` |
 | Private wedding dashboard | Locally verified; deployment pending | `373bed7` |
+| Members & Permissions | Implemented locally for organizer membership and ceremony access; delivery/deployment follow-up remains | Uncommitted; see milestone 9 |
 
-**Verification record:** The latest recorded 1 December pass passed all 64 tests with Atlas integration enabled, lint, type checking, whitespace checks and the Webpack production build. Its browser checks included signup/login, wedding creation and recovery, ceremonies, partner status, and dashboard widths of 321, 390 and 1281 CSS pixels. The default Turbopack build stalled and was stopped. This documentation update reconciles existing evidence and commits; it does not represent a new application QA run.
+**Earlier dashboard verification:** The recorded 1 December dashboard pass passed all 64 tests with Atlas integration enabled, lint, type checking, whitespace checks and the Webpack production build. Its browser checks included signup/login, wedding creation and recovery, ceremonies, partner status, and dashboard widths of 321, 390 and 1281 CSS pixels. The default Turbopack build stalled and was stopped. This documentation update reconciles existing evidence and commits; it does not represent a new application QA run.
 
 ## Scope references
 
@@ -238,17 +239,31 @@ Fixed the wizard preview crash during partial-year entry and prevented interacti
 
 The final suite passed all 64 tests with the Atlas integration enabled. Lint, type checking, `git diff --check` and the Webpack production build passed. The default Turbopack build stalled and was stopped.
 
+### 9. Members & Permissions — 1 December 2026
+
+- **Status:** In progress for release — organizer membership and ceremony permissions implemented and verified locally. Uncommitted.
+- **Design:** Reused Stitch **Team & Permissions (Desktop)**, screen `de875852b04d4a31b2fe27ec5d69397c` in project `17422732686462823613`. Adapted its co-owner cards, organizer roster, scope inspector, pending invitations and activity list for responsive browsers. Copy is simplified. Escrow, smart contracts, dual signatures, vendor contracts, fixed seat limits and other out-of-scope mockup claims are excluded.
+- **Delivered:** Co-owners open Team & Permissions from the private dashboard. They can invite an organizer by name/email with an optional relationship/title, grant view or view/edit access to all ceremonies or selected ceremonies, review/resend/correct/cancel invitations, change permissions and confirm revocation. An invitation expires after seven days and can be accepted only by the matching verified account. The existing invitation sign-in/signup continuation is shared with co-owner invitations; accepted organizers receive selected access rather than an Admin seat. Reinviting a removed organizer safely reuses their membership.
+- **Server enforcement:** Owner-only member list and mutation routes; strict allowlisted ceremony grants; same-wedding event validation; version checks for stale permission changes; HMAC token storage; transactional acceptance/grants/revocation and audit events; database-backed actor/recipient send limits. Ceremony lists, detail reads, itinerary and edits enforce current grants on the server. Event-specific access cannot create ceremonies, read another event, grant permissions or revoke a co-owner. Wedding-wide edit access can create ceremonies. Revocation removes grants and blocks subsequent organizer requests. The unique grant index is provisioned by `npm run db:setup` and was installed in the development database.
+- **Verification:** All 71 tests across 18 files passed with Atlas integration enabled. Atlas exercised wrong-account/unverified acceptance denial, cancellation, concurrent acceptance, foreign-wedding grant rejection, filtered reads and itinerary, view-only edit denial, scoped editing, stale permission updates, owner-seat protection, revocation, re-invitation, wedding-wide creation, failed email delivery/replacement, resend cooldown and expiry. Browser checks with two synthetic accounts verified signed-out invitation continuation, organizer acceptance, view-only itinerary hiding the other ceremony and edit/add controls, owner-only team-page denial, saved permissions after refresh, granted ceremony editing, revocation confirmation/cancellation and access denial after revocation. Team page widths of 320, 390 and 1280 CSS pixels showed no horizontal overflow; the invitation dialog also fit at 390px. Test users signed out and the browser fixtures were removed. No real invitation email was sent in this pass.
+- **Checks:** Lint and type checking passed during implementation. The Webpack production build passed; the default Turbopack build stalled and was stopped. `git diff --check` also passed. See [the feature contract](MEMBERS_PERMISSIONS.md) for supported grants and endpoints.
+- **Limits:** Grant controls currently cover the working ceremony/itinerary module (`events.view`, `events.edit`). Tasks, finance, guest/invitation management and media permissions will be integrated with those modules; they are not available controls or working functionality in this increment. Actual organizer-email inbox delivery, remote acceptance and production verification remain pending. Existing authentication release findings remain open.
+
+**Follow-up QA · 1 December 2026.** Fixed conflicting organizer and co-owner invitations to the same address. Fixed invitation continuation on fast sign-in and when opening a new link on the same page. The permission editor now shows inherited ceremony access. In Brave, tested invitations with no grants, resend cooldown, the wrong and matching recipients, used links, filtered view and edit access, organizer search, grant persistence, owner-only team-page denial, revocation confirmation and removal, and the public sample and FAQs. The team layout fit at measured widths of 321, 390 and 1281 CSS pixels. The live regression also checked cross-wedding grants, protected endpoints, duplicate signup, password reset and old-session revocation, wedding delete/restore, and co-owner acceptance. Email stayed in the local capture. The three QA accounts and two QA weddings were removed.
+
+Final checks passed for all 71 tests with Atlas enabled, lint, type checking, the Webpack production build, and `git diff --check`.
+
 ## Agreed feature workflow
 
 Confirmed by the user on 24 November 2026: identify the next feature, discuss and agree its scope and flows, create its UI design in Google Stitch, review and approve that design, then implement it in the website. Do not begin feature implementation before the planning and Stitch design steps are approved. The user subsequently authorized Create a Wedding implementation using the existing Stitch design. Apply the same workflow to future increments.
 
 ## Remaining work
 
-Initial wedding creation, co-owner acceptance and the co-owner ceremony flow are locally verified. Verify remote acceptance on a reachable deployment. Broader event permissions remain a future increment. The design documents govern implementation scope and sequencing.
+Initial wedding creation, co-owner acceptance and the co-owner ceremony flow are locally verified. Verify remote acceptance on a reachable deployment. Organizer ceremony permissions are now implemented in milestone 9; guest itineraries and permissions for future modules remain pending. The design documents govern implementation scope and sequencing.
 
 - Public-release authentication follow-ups: stronger password minimum, recipient-level reset cooldown, hosted sender validation and independent-inbox delivery, fresh Google callback/linking checks, timed session expiry and administrative revocation. Account/profile checks and development-only OTP login requirements remain separate work.
 - Broader wedding setup (cover media) and additional server-enforced permissions. Initial creation, location/title/description capture, membership listing and private summary access are implemented locally.
-- Guest and delegated-manager itineraries, linked event participants, tasks and task templates.
+- Guest itineraries, linked event participants, tasks and task templates. Delegated organizer ceremony/itinerary access is implemented; extend grants as each remaining module is delivered.
 - Persisted budgets, expenses, reports, and authorized exports.
 - Guest/family management, event-specific invitations, RSVP, and analytics.
 - Wedding website editing and publication.

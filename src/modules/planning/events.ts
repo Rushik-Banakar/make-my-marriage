@@ -1,7 +1,7 @@
 import "server-only";
 import { ObjectId, type WithId } from "mongodb";
 import { getDatabase } from "@/lib/db/mongodb";
-import { findActiveWeddingMember, findWeddingAdmin } from "@/lib/permissions/wedding-access";
+import { eventAccess } from "@/lib/permissions/event-access";
 import { eventSchema, eventPatch, type Ceremony } from "@/modules/planning/events-schema";
 
 export class EventError extends Error {
@@ -19,10 +19,14 @@ function present({ _id, weddingId: _weddingId, startAt, endAt, ...fields }: With
 }
 export async function readEvents(wid: string, actor: string, options: { scheduled?: boolean; eventId?: string; from?: Date; limit?: number } = {}) {
   const weddingId = objectId(wid);
-  if ((await findActiveWeddingMember(weddingId, actor))?.role !== "admin") throw missing();
+  const access = await eventAccess(weddingId, actor);
+  if (!access) throw missing();
+  const ids = access.eventIds("events.view");
+  if (ids?.length === 0) throw missing();
+  if (options.eventId && !access.allows("events.view", options.eventId)) throw missing();
   const db = await getDatabase();
   const cursor = db.collection<Stored>("events").find({ weddingId,
-    ...(options.eventId ? { _id: objectId(options.eventId) } : {}), ...(options.scheduled ? { status: "scheduled" as const } : {}),
+    ...(options.eventId ? { _id: objectId(options.eventId) } : ids ? { _id: { $in: ids } } : {}), ...(options.scheduled ? { status: "scheduled" as const } : {}),
     ...(options.from ? { startAt: { $gte: options.from } } : {}),
   }).sort({ startAt: 1, _id: 1 });
   if (options.limit) cursor.limit(options.limit);
@@ -36,7 +40,8 @@ export async function saveEvent(wid: string, actor: string, input: unknown, eid?
   const events = db.collection<Stored>("events");
   const _id = eid ? objectId(eid) : new ObjectId();
   return db.client.withSession(session => session.withTransaction(async () => {
-    if (!await findWeddingAdmin(db, weddingId, actor, session)) throw missing();
+    const access = await eventAccess(weddingId, actor, db, session);
+    if (!access?.allows("events.edit", eid)) throw missing();
     // Coordinate event writes with wedding deletion and restoration.
     const wedding = await db.collection("weddings").updateOne({ _id: weddingId, deletedAt: { $exists: false } },
       { $inc: { eventRevision: 1 } }, { session });
@@ -47,7 +52,7 @@ export async function saveEvent(wid: string, actor: string, input: unknown, eid?
       if (!existing) throw missing();
       const { expectedVersion, ...patch } = eventPatch.parse(input);
       if (expectedVersion !== undefined && expectedVersion !== existing.version)
-        throw new EventError(409, "Your partner updated this ceremony. Refresh before saving.");
+        throw new EventError(409, "This ceremony changed. Refresh before saving.");
       const { id: eventId, version: previousVersion, ...previous } = present(existing);
       void eventId;
       void previousVersion;

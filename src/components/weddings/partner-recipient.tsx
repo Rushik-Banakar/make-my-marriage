@@ -43,24 +43,37 @@ export function PartnerRecipient({ signedIn }: { signedIn: boolean }) {
   const [details, setDetails] = useState<Awaited<ReturnType<typeof recipientInvite>>>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     let current = true;
+    let revision = 0;
     async function review() {
-      const fragment = window.location.hash.slice(1);
-      const token = fragment || sessionStorage.getItem(storageKey) || readContinuation();
-      if (!tokenPattern.test(token)) throw new Error("Open the invitation link from your email.");
-      sessionStorage.setItem(storageKey, token);
-      if (fragment) {
-        saveContinuation(token);
-        window.history.replaceState(null, "", window.location.pathname);
-      }
-      if (signedIn) {
+      const attempt = ++revision;
+      setReady(false);
+      setDetails(undefined);
+      setError("");
+      try {
+        const fragment = window.location.hash.slice(1);
+        const token = fragment || sessionStorage.getItem(storageKey) || readContinuation();
+        if (!tokenPattern.test(token)) throw new Error("Open the invitation link from your email.");
+        sessionStorage.setItem(storageKey, token);
+        if (fragment) {
+          saveContinuation(token);
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+        if (!signedIn) {
+          setReady(true);
+          return;
+        }
         const result = await request(token, "review");
-        if (current) setDetails(result);
+        if (current && attempt === revision) setDetails(result);
+      } catch (e) {
+        if (current && attempt === revision) setError(e instanceof Error ? e.message : "Please reopen your invitation.");
       }
     }
-    review().catch(e => { if (current) setError(e.message); });
-    return () => { current = false; };
+    void review();
+    window.addEventListener("hashchange", review);
+    return () => { current = false; window.removeEventListener("hashchange", review); };
   }, [signedIn]);
   async function accept() {
     setPending(true); setError("");
@@ -78,9 +91,10 @@ export function PartnerRecipient({ signedIn }: { signedIn: boolean }) {
   }
   return <>{details ? <PartnerInvitationCard {...details} actions={<button disabled={pending} className="account-button" onClick={accept}>
       {pending ? "Joining…" : "Accept invitation"}</button>} /> :
-    <section className="wedding-setup-card"><h1>Partner invitation</h1>
-      {signedIn ? <>{!error && <p>Checking your invitation…</p>}{error && <SignOutButton partner />}</> :
-        <><p>Use the email address that received your invitation.</p>
+    <section className="wedding-setup-card"><h1>Wedding invitation</h1>
+      {!error && !ready && <p>Checking your invitation…</p>}
+      {signedIn && error && <SignOutButton partner />}
+      {!signedIn && ready && <><p>Use the email address that received your invitation.</p>
         <Link className="account-button" href="/login?partner=1">Log in</Link>{" · "}
         <Link className="account-text-link" href="/signup?partner=1">Sign up</Link></>}
     </section>}

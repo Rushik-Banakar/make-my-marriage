@@ -2,11 +2,12 @@ import "server-only";
 import { createHmac, randomBytes } from "node:crypto";
 import { ObjectId, type ClientSession, type Db } from "mongodb";
 import { getDatabase } from "@/lib/db/mongodb";
-import { findWeddingAdmin } from "@/lib/permissions/wedding-access";
+import { findWeddingAdmin, findWeddingMemberByEmail } from "@/lib/permissions/wedding-access";
 import { readAuthEnvironment } from "@/lib/auth/config";
 import { sendAuthEmail } from "@/lib/auth/verification-email";
 import { emailSchema } from "@/lib/auth/credentials";
 import { TestSenderRestriction } from "@/lib/auth/email-delivery-error";
+import { recipientManagerInvite } from "@/modules/weddings/team";
 
 const testSenderMessage = "Invitation email is in test mode. The site owner must verify a sending domain to invite other email addresses.";
 const deliveryFailureMessage = "The email service could not send this invitation. Please try again later.";
@@ -15,7 +16,7 @@ type Actor = { id: string; name: string; email: string; emailVerified: boolean }
 export class InviteError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
-const unavailable = () => new InviteError(404, "This invitation is unavailable. Ask your partner for a new invitation.");
+const unavailable = () => new InviteError(404, "This invitation is unavailable. Ask a co-owner for a new invitation.");
 const missing = () => new InviteError(404, "Wedding not found.");
 const active = { deletedAt: { $exists: false } };
 function id(value: string) {
@@ -86,6 +87,10 @@ export async function sendPartnerInvite(wedding: string, actor: Actor, address: 
     if (await db.collection("weddingMembers").countDocuments({ weddingId, role: "admin", status: "active" }, { session }) !== 1)
       throw new InviteError(409, "Both co-owner seats are already filled.");
     const invites = db.collection("memberInvites");
+    if (await findWeddingMemberByEmail(db, weddingId, email, session, false))
+      throw new InviteError(409, "This email already has a membership record for this wedding and cannot accept a partner invitation.");
+    if (await invites.findOne({ weddingId, role: "manager", invitedEmailNormalized: email, status: "pending", expiresAt: { $gt: now } }, { session }))
+      throw new InviteError(409, "An organizer invitation is already pending for this email. Cancel it first to invite this person as your partner.");
     const filter = { weddingId, role: "admin", status: "pending" };
     await invites.updateMany({ ...filter, expiresAt: { $lte: now } }, { $set: { status: "expired" } }, { session });
     const pending = await invites.findOne(filter, { session });
@@ -133,6 +138,9 @@ export async function cancelPartnerInvite(wedding: string, actor: string, invita
 
 export async function recipientInvite(token: string, actor: Actor, accept: boolean) {
   if (!/^[a-f0-9]{64}$/.test(token)) throw unavailable();
+  const db = await getDatabase();
+  if (await db.collection("memberInvites").findOne({ tokenHash: digest(token), role: "manager" }, { projection: { _id: 1 } }))
+    return recipientManagerInvite(token, actor, accept);
   return transaction(async (db, session) => {
     const invite = await db.collection("memberInvites").findOne({ tokenHash: digest(token), role: "admin",
       status: "pending", expiresAt: { $gt: new Date() } }, { session });
@@ -154,7 +162,7 @@ export async function recipientInvite(token: string, actor: Actor, accept: boole
       await db.collection("auditEvents").insertOne({ weddingId, actorAuthUserId: actor.id, action: "memberInvite.accepted",
         entityType: "memberInvites", entityId: invite._id.toString(), occurredAt: now, createdAt: now, outcome: "success" }, { session });
     }
-    return { weddingId: weddingId.toString(), weddingTitle: String(wedding.title || wedding.brideName + " & " + wedding.groomName),
+    return { role: "admin" as const, weddingId: weddingId.toString(), weddingTitle: String(wedding.title || wedding.brideName + " & " + wedding.groomName),
       weddingDetails: new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: wedding.timezone }).format(wedding.startAt)
         + (wedding.location ? " · " + wedding.location : ""), inviterName: String(invite.inviterName), recipientEmail: actor.email };
   });

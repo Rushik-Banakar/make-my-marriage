@@ -39,6 +39,7 @@ export function DashboardOverview({ dashboard }: {
         <Link className="account-button subtle" href={base + "/partner"}>
           {planning.partnerStatus === "notInvited" ? "Invite your partner" : "Manage partner"}
         </Link>
+        <Link className="account-button subtle" href={base + "/team"}>Team &amp; Permissions</Link>
       </nav>
       <div className="dashboard-grid">
         <section className="wedding-setup-card dashboard-ceremonies" aria-labelledby="dashboard-ceremonies">
@@ -61,5 +62,6 @@ export function DashboardOverview({ dashboard }: {
         </section>
       </div>
     </>}
+    {!planning && (dashboard.canViewCeremonies ? <nav className="dashboard-actions" aria-label="Organizer actions"><Link className="account-button subtle" href={schedule}>Your ceremonies</Link></nav> : <p>Your co-owners have not granted ceremony access.</p>)}
   </>;
 }

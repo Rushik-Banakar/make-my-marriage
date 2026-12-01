@@ -29,6 +29,7 @@ try {
   const members = db.collection("weddingMembers");
   await members.createIndex({ weddingId: 1, authUserId: 1 }, { unique: true });
   await members.createIndex({ authUserId: 1, status: 1 });
+  await db.collection("memberPermissions").createIndex({ weddingId: 1, memberId: 1, permissionKey: 1, scopeType: 1, scopeEventId: 1 }, { unique: true });
   await members.createIndex({ weddingId: 1, ownerSeat: 1 }, {
     unique: true, partialFilterExpression: { role: "admin", status: "active" },
   });

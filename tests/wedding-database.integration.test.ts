@@ -30,7 +30,7 @@ afterAll(async () => {
   const weddings = await db.collection("weddings").find({ createdByAuthUserId: owner }).toArray();
   const members = await db.collection("weddingMembers").find({ authUserId: owner }).toArray();
   const ids = [...weddings.map((w) => w._id), ...members.map((m) => m.weddingId as ObjectId)];
-  for (const name of ["events", "memberInvites", "weddingMembers", "weddingSites", "weddingBudgets", "weddingPlans", "storageUsage", "auditEvents"]) {
+  for (const name of ["events", "memberPermissions", "memberInvites", "weddingMembers", "weddingSites", "weddingBudgets", "weddingPlans", "storageUsage", "auditEvents"]) {
     await db.collection(name).deleteMany({ weddingId: { $in: ids } });
   }
   await db.collection("weddings").deleteMany({ _id: { $in: ids }, createdByAuthUserId: owner });
@@ -132,4 +132,75 @@ it.skipIf(!enabled)("commits the full bundle, enforces concurrent slug uniquenes
   await expect(readEvents(created!.id, "unrelated")).rejects.toMatchObject({ status: 404 });
   expect(await getMyWedding(created!.id, outsider)).toMatchObject({ myRole: "admin", ownerSeat: "groom" });
   await expect(changeWeddingLifecycle(created!.id, owner, replacementSlug)).rejects.toMatchObject({ status: 409 });
-}, 30000);
+  const { sendManagerInvite, recipientManagerInvite, teamPanel, changeManager, cancelManagerInvite } = await import("@/modules/weddings/team");
+  const manager = { ...creator, id: "qa-manager-" + run, name: "Synthetic Organizer", email: "manager-" + run + "@example.test" };
+  const view = { permissionKey: "events.view" as const, scopeType: "event" as const, scopeEventId: earlier.id };
+  const invite = { role: "manager", email: manager.email, name: manager.name, grants: [view] };
+  const lastToken = () => mail.mock.calls.at(-1)![2].split("#").pop();
+  await expect(sendManagerInvite(created!.id, manager, { ...invite, email: creator.email })).rejects.toMatchObject({ status: 404 });
+  const foreignWedding = await createWedding({ ...input, slug: slug + "-scope" }, owner);
+  const foreignEvent = await saveEvent(foreignWedding.id, owner, ceremony);
+  const scopedInvite = { ...invite, grants: [{ ...view, scopeEventId: foreignEvent.id }] };
+  const pendingPartner = await sendPartnerInvite(foreignWedding.id, creator, manager.email);
+  await expect(sendManagerInvite(foreignWedding.id, creator, scopedInvite)).rejects.toMatchObject({ status: 409 });
+  await cancelPartnerInvite(foreignWedding.id, owner, pendingPartner.inviteId);
+  const pendingOrganizer = await sendManagerInvite(foreignWedding.id, creator, scopedInvite);
+  await expect(sendPartnerInvite(foreignWedding.id, creator, manager.email))
+    .rejects.toMatchObject({ status: 409, message: expect.stringContaining("organizer invitation") });
+  await cancelManagerInvite(foreignWedding.id, owner, pendingOrganizer.inviteId);
+  await expect(sendManagerInvite(created!.id, creator, { ...invite, grants: [{ ...view, scopeEventId: foreignEvent.id }] })).rejects.toMatchObject({ status: 422 });
+  const cancelled = await sendManagerInvite(created!.id, creator, invite);
+  const cancelledToken = lastToken();
+  await expect(sendManagerInvite(created!.id, creator, invite)).rejects.toMatchObject({ status: 409 });
+  await expect(recipientManagerInvite(cancelledToken, creator, true)).rejects.toMatchObject({ status: 403 });
+  await expect(recipientManagerInvite(cancelledToken, { ...manager, emailVerified: false }, true)).rejects.toMatchObject({ status: 403 });
+  await cancelManagerInvite(created!.id, owner, cancelled.inviteId);
+  await expect(recipientManagerInvite(cancelledToken, manager, true)).rejects.toMatchObject({ status: 404 });
+  await sendManagerInvite(created!.id, creator, invite);
+  const managerToken = lastToken();
+  const accepted = await Promise.allSettled([recipientInvite(managerToken, manager, true), recipientInvite(managerToken, manager, true)]);
+  expect(accepted.filter(a => a.status === "fulfilled")).toHaveLength(1);
+  expect(await getMyWedding(created!.id, manager.id)).toMatchObject({ myRole: "manager" });
+  expect((await readEvents(created!.id, manager.id)).map(e => e.id)).toEqual([earlier.id]);
+  expect((await readEvents(created!.id, manager.id, { scheduled: true })).map(e => e.id)).toEqual([earlier.id]);
+  await expect(readEvents(created!.id, manager.id, { eventId: saved.id })).rejects.toMatchObject({ status: 404 });
+  await expect(readEvents(foreignWedding.id, manager.id)).rejects.toMatchObject({ status: 404 });
+  await expect(saveEvent(created!.id, manager.id, ceremony)).rejects.toMatchObject({ status: 404 });
+  await expect(saveEvent(created!.id, manager.id, { name: "Blocked" }, earlier.id)).rejects.toMatchObject({ status: 404 });
+  const member = (await teamPanel(created!.id, owner)).members.find(m => m.role === "manager")!;
+  await expect(teamPanel(created!.id, manager.id)).rejects.toMatchObject({ status: 404 });
+  await expect(changeManager(created!.id, manager.id, member.id, { expectedVersion: member.version, grants: [] })).rejects.toMatchObject({ status: 404 });
+  const editable = [view, { ...view, permissionKey: "events.edit" }];
+  await changeManager(created!.id, outsider, member.id, { expectedVersion: member.version, grants: editable });
+  await expect(changeManager(created!.id, owner, member.id, { expectedVersion: member.version, grants: [] })).rejects.toMatchObject({ status: 409 });
+  await expect(saveEvent(created!.id, manager.id, { name: "Organizer edit", expectedVersion: 1 }, earlier.id)).resolves.toMatchObject({ name: "Organizer edit" });
+  await expect(saveEvent(created!.id, manager.id, { name: "Blocked" }, saved.id)).rejects.toMatchObject({ status: 404 });
+  const adminMember = (await teamPanel(created!.id, owner)).members.find(m => m.role === "admin")!;
+  await expect(changeManager(created!.id, owner, adminMember.id, { expectedVersion: 0, grants: [] }, true)).rejects.toMatchObject({ status: 404 });
+  await changeManager(created!.id, owner, member.id, { expectedVersion: member.version + 1, grants: [] }, true);
+  await expect(readEvents(created!.id, manager.id)).rejects.toMatchObject({ status: 404 });
+  expect(await getMyWedding(created!.id, manager.id)).toBeNull();
+  expect(await db.collection("memberPermissions").countDocuments({ weddingId, memberId: new ObjectId(member.id) })).toBe(0);
+  expect(await db.collection("auditEvents").countDocuments({ weddingId, action: "members.permissionsChanged" })).toBe(1);
+  expect(await db.collection("auditEvents").countDocuments({ weddingId, action: "members.revoked" })).toBe(1);
+  await sendManagerInvite(created!.id, creator, invite);
+  await recipientManagerInvite(lastToken(), manager, true);
+  expect((await teamPanel(created!.id, owner)).members.find(m => m.role === "manager")?.id).toBe(member.id);
+  const returned = (await teamPanel(created!.id, owner)).members.find(m => m.role === "manager")!;
+  await changeManager(created!.id, owner, member.id, { expectedVersion: returned.version, grants: [
+    { permissionKey: "events.view", scopeType: "wedding" }, { permissionKey: "events.edit", scopeType: "wedding" },
+  ] });
+  const newCeremony = await saveEvent(created!.id, manager.id, { ...ceremony, name: "Organizer-created ceremony" });
+  expect((await readEvents(created!.id, manager.id)).some(e => e.id === newCeremony.id)).toBe(true);
+  const retryRecipient = "manager-retry-" + run + "@example.test";
+  mail.mockRejectedValueOnce(new Error("Synthetic delivery failure"));
+  await expect(sendManagerInvite(created!.id, creator, { ...invite, email: retryRecipient })).rejects.toMatchObject({ status: 503 });
+  const failedManagerInvite = (await teamPanel(created!.id, owner)).invitations.find(i => i.email === retryRecipient)!;
+  expect(failedManagerInvite.failed).toBe(true);
+  await expect(sendManagerInvite(created!.id, creator, { ...invite, email: retryRecipient, replaceId: failedManagerInvite.id })).rejects.toMatchObject({ status: 429 });
+  await db.collection("memberInvites").updateOne({ _id: new ObjectId(failedManagerInvite.id) }, { $set: { createdAt: new Date(Date.now() - 61000) } });
+  const replaced = await sendManagerInvite(created!.id, creator, { ...invite, email: retryRecipient, replaceId: failedManagerInvite.id });
+  const expiredManagerToken = lastToken();
+  await db.collection("memberInvites").updateOne({ _id: new ObjectId(replaced.inviteId) }, { $set: { expiresAt: new Date(0) } });
+  await expect(recipientManagerInvite(expiredManagerToken, { ...manager, email: retryRecipient }, true)).rejects.toMatchObject({ status: 404 });
+}, 60000);

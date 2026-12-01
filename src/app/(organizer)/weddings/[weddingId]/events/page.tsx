@@ -7,6 +7,8 @@ import { readEvents } from "@/modules/planning/events";
 import { localMinute, visibilityLabels } from "@/modules/planning/events-schema";
 import { EventEditor } from "@/components/planning/event-editor";
 import { AccountBrand } from "@/components/account/account-brand";
+import { eventAccess } from "@/lib/permissions/event-access";
+import { ObjectId } from "mongodb";
 import "@/components/account/account.css";
 import "@/components/planning/itinerary.css";
 
@@ -16,11 +18,14 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   if (!session) redirect("/login");
   const { weddingId } = await params;
   const wedding = await getMyWedding(weddingId, session.user.id);
-  if (wedding?.myRole !== "admin") notFound();
+  if (!wedding) notFound();
+  const access = await eventAccess(new ObjectId(weddingId), session.user.id);
+  if (!access || access.eventIds("events.view")?.length === 0) notFound();
   const { edit } = await searchParams;
   const events = await readEvents(weddingId, session.user.id);
   const selected = events.find(e => e.id === edit);
   if (edit && edit !== "new" && !selected) notFound();
+  if (edit && !access.allows("events.edit", edit === "new" ? undefined : edit)) notFound();
   const base = "/weddings/" + weddingId + "/events";
   const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeZone: wedding.timezone });
   const time = new Intl.DateTimeFormat("en-IN", { timeStyle: "short", timeZone: wedding.timezone });
@@ -37,7 +42,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
       <div className="itinerary-heading"><div><p className="account-eyebrow">{wedding.title || wedding.brideName + " & " + wedding.groomName}</p>
         <h1>{edit ? selected?.name || "Add a ceremony" : "Events & Wedding Itinerary"}</h1>
         <p>{wedding.timezone}</p></div>
-        {!edit && <Link className="account-button" href={base + "?edit=new"}>+ Add a ceremony</Link>}</div>
+        {!edit && access.allows("events.edit") && <Link className="account-button" href={base + "?edit=new"}>+ Add a ceremony</Link>}</div>
       {edit ? <EventEditor key={edit} event={selected} weddingId={weddingId} timezone={wedding.timezone}
         weddingDay={localMinute(wedding.startAt, wedding.timezone).slice(0,10)} /> :
         <div className="itinerary-layout"><aside className="itinerary-timeline"><h2>Day-by-day itinerary</h2>
@@ -51,7 +56,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
             {e.venue.displayName && <p>{e.venue.displayName}</p>}{e.venue.address && <p>{e.venue.address}</p>}
             {e.venue.mapUrl && <a href={e.venue.mapUrl} target="_blank" rel="noreferrer">Venue map</a>}
             {e.description && <p>{e.description}</p>}{e.dressCode && <p>Dress code · {e.dressCode}</p>}{e.instructions && <p>{e.instructions}</p>}
-            <footer><span>{visibilityLabels[e.visibility]}</span><Link className="account-text-link" href={base + "?edit=" + e.id}>Edit ceremony →</Link></footer>
+            <footer><span>{visibilityLabels[e.visibility]}</span>{access.allows("events.edit", e.id) && <Link className="account-text-link" href={base + "?edit=" + e.id}>Edit ceremony →</Link>}</footer>
           </article>)}</section></div>}
     </main></div>;
 }
