@@ -8,7 +8,7 @@ This file tracks delivered features and the project's current state. Read it bef
 
 The scaffold and responsive public homepage are complete within their stated scope. The homepage previews use illustrative, read-only data. The private application includes email/password registration, Google login, email-code password recovery, membership-scoped My Weddings, private wedding creation, recoverable deletion and restoration, co-owner invitations, ceremonies and itinerary, a private dashboard, organizer membership with ceremony-scoped permissions, co-owner collaborative tasks, event-specific task templates, the Guest & Family Directory, and event-specific guest invitation links. Local QA covers the co-owner task planning, template import, guest directory and invitation workflows. Invitation review findings remain open in milestone 13. Public-release verification remains open.
 
-The latest feature commit is `99f0640` (Guest & Family Directory), following `998d96c` (Event-specific Task Templates), `b3a58f4` (Collaborative Tasks), `794b9b1` (Members & Permissions) and `373bed7` (private Wedding Dashboard). Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary).
+The latest feature commit is `7d718b2` (Event-specific Guest Invitations; two review findings remain open), following `99f0640` (Guest & Family Directory), `998d96c` (Event-specific Task Templates), `b3a58f4` (Collaborative Tasks), `794b9b1` (Members & Permissions) and `373bed7` (private Wedding Dashboard). Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary).
 
 Hosted verification, remote invitation acceptance, independent-inbox signup/reset delivery, a fresh Google callback, timed expiry and administrative revocation remain open. The permissive password policy and remaining authentication review items require attention before public release.
 
@@ -26,7 +26,7 @@ Hosted verification, remote invitation acceptance, independent-inbox signup/rese
 | Collaborative Tasks | Locally verified for co-owners. Deployment and delegated access remain open. | `b3a58f4`, milestone 10 |
 | Event-specific Task Templates | Locally verified for co-owners. Hosted verification remains open. | `998d96c`, milestone 11 |
 | Guest & Family Directory | Locally verified for co-owners. Hosted verification and delegated access remain open. | `99f0640`, milestone 12 |
-| Event-specific Guest Invitations | In progress; local checks passed, two review findings remain open. | Uncommitted, milestone 13 |
+| Event-specific Guest Invitations | In progress; local checks passed, two review findings remain open. | `7d718b2`, milestone 13 |
 
 **Earlier dashboard verification:** The recorded 1 December dashboard pass passed all 64 tests with Atlas integration enabled, lint, type checking, whitespace checks and the Webpack production build. Its browser checks included signup/login, wedding creation and recovery, ceremonies, partner status, and dashboard widths of 321, 390 and 1281 CSS pixels. The default Turbopack build stalled and was stopped. This documentation update reconciles existing evidence and commits; it does not represent a new application QA run.
 
@@ -301,7 +301,7 @@ In the follow-up pass, 72 standard tests, lint, type checking, the Webpack produ
 
 ### 13. Event-specific Guest Invitations · 1 December 2026
 
-**In progress for release.** The organizer list and builder adapt the Invitations and Invitation Builder screens from Stitch. The guest view adapts the Personalized Digital Invitation mobile screen. Co-owners can issue a link for an individual or selected household members, choose ceremonies and an expiry, preview each guest’s itinerary, add a personal message, and revoke the link. The builder shows the link at creation for copying or manual WhatsApp sharing.
+**In progress for release.** Commit: `7d718b2`. Two review findings remain open. The organizer list and builder adapt the Invitations and Invitation Builder screens from Stitch. The guest view adapts the Personalized Digital Invitation mobile screen. Co-owners can issue a link for an individual or selected household members, choose ceremonies and an expiry, preview each guest’s itinerary, add a personal message, and revoke the link. The builder shows the link at creation for copying or manual WhatsApp sharing.
 
 Each link snapshots exact guest–ceremony pairs and checks them against current eligibility whenever opened. The share token is stored only as a keyed hash. The guest view excludes contact details and internal notes. RSVP submission, analytics, delegated invitation permissions and hosted verification remain open.
 
