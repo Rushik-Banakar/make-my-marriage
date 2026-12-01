@@ -8,7 +8,7 @@ This file tracks delivered features and the project's current state. Read it bef
 
 The scaffold and responsive public homepage are complete within their stated scope. The homepage previews use illustrative, read-only data. The private application includes email/password registration, Google login, email-code password recovery, membership-scoped My Weddings, private wedding creation, recoverable deletion and restoration, co-owner invitations, ceremonies and itinerary, a private dashboard, organizer membership with ceremony-scoped permissions, co-owner collaborative tasks, event-specific task templates, and the Guest & Family Directory. Local QA covers the co-owner task planning, template import and guest directory workflows. Public-release verification remains open.
 
-The latest feature commit is `998d96c` (Event-specific Task Templates), following `b3a58f4` (Collaborative Tasks), `794b9b1` (Members & Permissions) and `373bed7` (private Wedding Dashboard). The Guest & Family Directory is in the uncommitted working tree. Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary).
+The latest feature commit is `99f0640` (Guest & Family Directory), following `998d96c` (Event-specific Task Templates), `b3a58f4` (Collaborative Tasks), `794b9b1` (Members & Permissions) and `373bed7` (private Wedding Dashboard). Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary).
 
 Hosted verification, remote invitation acceptance, independent-inbox signup/reset delivery, a fresh Google callback, timed expiry and administrative revocation remain open. The permissive password policy and remaining authentication review items require attention before public release.
 
@@ -25,7 +25,7 @@ Hosted verification, remote invitation acceptance, independent-inbox signup/rese
 | Members & Permissions | Implemented locally for organizer membership and ceremony access; delivery/deployment follow-up remains | `794b9b1`; see milestone 9 |
 | Collaborative Tasks | Locally verified for co-owners. Deployment and delegated access remain open. | `b3a58f4`, milestone 10 |
 | Event-specific Task Templates | Locally verified for co-owners. Hosted verification remains open. | `998d96c`, milestone 11 |
-| Guest & Family Directory | Locally verified for co-owners. Hosted verification and delegated access remain open. | Uncommitted, milestone 12 |
+| Guest & Family Directory | Locally verified for co-owners. Hosted verification and delegated access remain open. | `99f0640`, milestone 12 |
 
 **Earlier dashboard verification:** The recorded 1 December dashboard pass passed all 64 tests with Atlas integration enabled, lint, type checking, whitespace checks and the Webpack production build. Its browser checks included signup/login, wedding creation and recovery, ceremonies, partner status, and dashboard widths of 321, 390 and 1281 CSS pixels. The default Turbopack build stalled and was stopped. This documentation update reconciles existing evidence and commits; it does not represent a new application QA run.
 
@@ -284,7 +284,7 @@ Fixed a deadline shifted to the previous date across daylight saving time. New i
 
 ### 12. Guest & Family Directory · 1 December 2026
 
-**In progress for release.** The co-owner directory adapts the Guest Management and Guest & Family Details designs from Stitch. Co-owners can create and edit individual guests and households, select a primary contact, search and filter the roster, and choose ceremony eligibility for each guest. Shared contact details or matching names produce a warning. Archiving a household keeps its guests as individuals. Removing a guest revokes their ceremony eligibility.
+**In progress for release.** Commit: `99f0640`. The co-owner directory adapts the Guest Management and Guest & Family Details designs from Stitch. Co-owners can create and edit individual guests and households, select a primary contact, search and filter the roster, and choose ceremony eligibility for each guest. Shared contact details or matching names produce a warning. Archiving a household keeps its guests as individuals. Removing a guest revokes their ceremony eligibility.
 
 Guest records and notes are scoped to the private wedding workspace. The development indexes are provisioned. Delegated guest permissions, invitation delivery, RSVP and hosted verification remain pending. Run `npm run db:setup` in the target environment before deployment.
 
