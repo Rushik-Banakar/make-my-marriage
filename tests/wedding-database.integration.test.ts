@@ -30,7 +30,7 @@ afterAll(async () => {
   const weddings = await db.collection("weddings").find({ createdByAuthUserId: owner }).toArray();
   const members = await db.collection("weddingMembers").find({ authUserId: owner }).toArray();
   const ids = [...weddings.map((w) => w._id), ...members.map((m) => m.weddingId as ObjectId)];
-  for (const name of ["events", "memberPermissions", "memberInvites", "weddingMembers", "weddingSites", "weddingBudgets", "weddingPlans", "storageUsage", "auditEvents"]) {
+  for (const name of ["tasks", "taskComments", "events", "memberPermissions", "memberInvites", "weddingMembers", "weddingSites", "weddingBudgets", "weddingPlans", "storageUsage", "auditEvents"]) {
     await db.collection(name).deleteMany({ weddingId: { $in: ids } });
   }
   await db.collection("weddings").deleteMany({ _id: { $in: ids }, createdByAuthUserId: owner });
@@ -176,6 +176,23 @@ it.skipIf(!enabled)("commits the full bundle, enforces concurrent slug uniquenes
   await expect(saveEvent(created!.id, manager.id, { name: "Organizer edit", expectedVersion: 1 }, earlier.id)).resolves.toMatchObject({ name: "Organizer edit" });
   await expect(saveEvent(created!.id, manager.id, { name: "Blocked" }, saved.id)).rejects.toMatchObject({ status: 404 });
   const adminMember = (await teamPanel(created!.id, owner)).members.find(m => m.role === "admin")!;
+  const { saveTask, listTasks, addTaskComment, listTaskComments } = await import("@/modules/planning/tasks");
+  await expect(saveTask(created!.id, owner, { title: "Wrong ceremony", eventId: foreignEvent.id })).rejects.toMatchObject({ status: 422 });
+  await expect(saveTask(created!.id, owner, { title: "Wrong assignee", assigneeMemberIds: [member.id] })).rejects.toMatchObject({ status: 422 });
+  const task = await saveTask(created!.id, owner, {
+    title: "Confirm the venue", eventId: earlier.id, assigneeMemberIds: [adminMember.id], dueAt: "2027-02-12T12:30:00Z",
+  });
+  await expect(listTasks(created!.id, manager.id)).rejects.toMatchObject({ status: 404 });
+  await expect(addTaskComment(foreignWedding.id, owner, task.id, { body: "Cross-wedding comment" })).rejects.toMatchObject({ status: 404 });
+  await addTaskComment(created!.id, outsider, task.id, { body: "Venue confirmed" });
+  expect(await listTaskComments(created!.id, owner, task.id)).toMatchObject([{ body: "Venue confirmed" }]);
+  expect((await getWeddingDashboard(created!.id, owner, dashboardTime))?.planning?.dueTasks)
+    .toMatchObject([{ id: task.id, overdue: true }]);
+  await expect(saveTask(created!.id, outsider, { expectedVersion: task.version, status: "completed" }, task.id))
+    .resolves.toMatchObject({ title: task.title, status: "completed", assigneeMemberIds: [adminMember.id] });
+  await expect(saveTask(created!.id, owner, { expectedVersion: task.version, status: "todo" }, task.id))
+    .rejects.toMatchObject({ status: 409 });
+  expect((await getWeddingDashboard(created!.id, owner, dashboardTime))?.planning?.dueTasks).toEqual([]);
   await expect(changeManager(created!.id, owner, adminMember.id, { expectedVersion: 0, grants: [] }, true)).rejects.toMatchObject({ status: 404 });
   await changeManager(created!.id, owner, member.id, { expectedVersion: member.version + 1, grants: [] }, true);
   await expect(readEvents(created!.id, manager.id)).rejects.toMatchObject({ status: 404 });

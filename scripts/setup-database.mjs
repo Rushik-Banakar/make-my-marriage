@@ -23,6 +23,10 @@ try {
   await db.collection("weddings").createIndex({ slug: 1 }, { unique: true });
   const invites = db.collection("memberInvites");
   await db.collection("events").createIndex({ weddingId: 1, startAt: 1 });
+  await db.collection("tasks").createIndex({ weddingId: 1, eventId: 1, status: 1, dueAt: 1 });
+  await db.collection("tasks").createIndex({ weddingId: 1, assigneeMemberIds: 1 });
+  await db.collection("tasks").createIndex({ weddingId: 1, dueAt: 1 });
+  await db.collection("taskComments").createIndex({ weddingId: 1, taskId: 1, createdAt: 1 });
   await invites.createIndex({ tokenHash: 1 }, { unique: true });
   await invites.createIndex({ weddingId: 1, status: 1 });
   await db.collection("partnerInviteSendLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });

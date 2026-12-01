@@ -36,6 +36,7 @@ export function DashboardOverview({ dashboard }: {
       <nav className="dashboard-actions" aria-label="Wedding quick actions">
         <Link className="account-button" href={schedule + "?edit=new"}>Add a ceremony</Link>
         <Link className="account-button subtle" href={schedule}>Open itinerary</Link>
+        <Link className="account-button subtle" href={base + "/tasks"}>Task Planner</Link>
         <Link className="account-button subtle" href={base + "/partner"}>
           {planning.partnerStatus === "notInvited" ? "Invite your partner" : "Manage partner"}
         </Link>
@@ -61,6 +62,19 @@ export function DashboardOverview({ dashboard }: {
           <p>{partnerLabels[planning.partnerStatus]}</p>
         </section>
       </div>
+      <section className="wedding-setup-card dashboard-ceremonies" aria-labelledby="dashboard-tasks">
+        <div className="dashboard-section-heading">
+          <h2 id="dashboard-tasks">Tasks due soon</h2>
+          <Link className="account-text-link" href={base + "/tasks"}>Open Task Planner →</Link>
+        </div>
+        {planning.dueTasks.length ? <ol>{planning.dueTasks.map(task => <li key={task.id}>
+          <div className="dashboard-event-title">
+            <Link href={base + "/tasks?edit=" + task.id}>{task.title}</Link>
+            {task.overdue && <span>Overdue</span>}
+          </div>
+          <time dateTime={task.dueAt}>{ceremonyTime.format(new Date(task.dueAt))}</time>
+        </li>)}</ol> : <p>No outstanding tasks due in the next seven days.</p>}
+      </section>
     </>}
     {!planning && (dashboard.canViewCeremonies ? <nav className="dashboard-actions" aria-label="Organizer actions"><Link className="account-button subtle" href={schedule}>Your ceremonies</Link></nav> : <p>Your co-owners have not granted ceremony access.</p>)}
   </>;
