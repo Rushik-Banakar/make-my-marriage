@@ -21,7 +21,7 @@ it("rejects anonymous, cross-origin and privileged-field requests before mutatio
 });
 it("uses session identity for both deletion and restoration", async () => {
   expect((await handleWeddingLifecycle(request(), "123")).status).toBe(200);
-  expect(dependencies.change).toHaveBeenCalledWith("123", "owner", "our-wedding", false);
+  expect(dependencies.change).toHaveBeenCalledWith("123", "owner", "our-wedding");
   await handleWeddingLifecycle(request(), "123", true);
-  expect(dependencies.change).toHaveBeenCalledWith("123", "owner", "our-wedding", true);
+  expect(dependencies.change).toHaveBeenCalledWith("123", "owner", "our-wedding", true, undefined);
 });

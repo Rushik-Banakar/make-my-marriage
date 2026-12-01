@@ -20,6 +20,7 @@ vi.mock("@/lib/db/mongodb", () => ({
       }),
     },
     collection: (collection: string) => ({
+      async findOne() { return null; },
       listIndexes: () => ({ toArray: async () => fixture.hasUniqueSlug ? [{ key: { slug: 1 }, unique: true }] : [] }),
       async insertOne(document: Document, options: { session?: object }) {
         if (collection === fixture.failAt) throw new Error("storage failure");

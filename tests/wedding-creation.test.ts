@@ -52,6 +52,8 @@ describe("wedding input and date interpretation", () => {
     expect(weddingDateToInstant("2027-03-14", "America/New_York")).toBe("2027-03-14T16:00:00.000Z");
     expect(weddingDateToInstant("2027-11-07", "America/New_York")).toBe("2027-11-07T17:00:00.000Z");
     expect(weddingDateToInstant("2027-02-30", "Asia/Kolkata")).toBeNull();
+    expect(weddingDateToInstant("0002-02-16", "Asia/Kolkata")).toBeNull();
+    expect(weddingDateToInstant("1900-01-01", "UTC")).toBe("1900-01-01T12:00:00.000Z");
     expect(weddingDateToInstant("2011-12-30", "Pacific/Apia")).toBeNull();
   });
   it("accepts optional celebration details and bounds customer-entered text", () => {

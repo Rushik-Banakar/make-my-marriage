@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import { startGoogleAuthentication } from "@/lib/auth/google-flow";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export function GoogleSignIn({
   available, partner = false,
 }: {
   available: boolean; partner?: boolean;
 }) {
+  const ready = useHydrated();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -41,7 +43,7 @@ export function GoogleSignIn({
         className="google-button"
         type="button"
         onClick={signIn}
-        disabled={!available || pending}
+        disabled={!ready || !available || pending}
         aria-busy={pending}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
@@ -70,6 +72,7 @@ export function GoogleSignIn({
 
 export function SignOutButton({ partner = false }: { partner?: boolean } = {}) {
   const router = useRouter();
+  const ready = useHydrated();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   async function signOut() {
@@ -90,7 +93,7 @@ export function SignOutButton({ partner = false }: { partner?: boolean } = {}) {
       <button
         className="account-button subtle"
         type="button"
-        disabled={pending}
+        disabled={!ready || pending}
         onClick={signOut}
       >
         {pending ? "Signing out…" : "Sign out"}

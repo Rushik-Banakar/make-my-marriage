@@ -4,9 +4,11 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { PasswordField } from "@/components/account/password-field";
 import { authClient } from "@/lib/auth/client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { emailSchema, resetOtpLength, resetOtpMinutes } from "@/lib/auth/credentials";
 
 export function PasswordResetForm({ available, partner = false }: { available: boolean; partner?: boolean }) {
+  const ready = useHydrated();
   const login = partner ? "/login?partner=1" : "/login";
   const [email, setEmail] = useState("");
   const [verifiedCode, setVerifiedCode] = useState("");
@@ -113,7 +115,7 @@ export function PasswordResetForm({ available, partner = false }: { available: b
       {email && !verifiedCode && <p className="account-notice" role="status">
         If this address is registered, check <strong>{email}</strong> and its spam folder for a code. It expires in {resetOtpMinutes} minutes.
       </p>}
-      <fieldset disabled={!available || pending}>
+      <fieldset disabled={!ready || !available || pending}>
         {verifiedCode ? <>
           <PasswordField label="New password" name="password" autoComplete="new-password" />
           <PasswordField label="Confirm new password" name="confirmation" autoComplete="new-password" />

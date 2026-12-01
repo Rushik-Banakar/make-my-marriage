@@ -17,13 +17,16 @@ function present({ _id, weddingId: _weddingId, startAt, endAt, ...fields }: With
   void _weddingId;
   return { ...fields, id: _id.toHexString(), startAt: startAt.toISOString(), endAt: endAt.toISOString() };
 }
-export async function readEvents(wid: string, actor: string, options: { scheduled?: boolean; eventId?: string } = {}) {
+export async function readEvents(wid: string, actor: string, options: { scheduled?: boolean; eventId?: string; from?: Date; limit?: number } = {}) {
   const weddingId = objectId(wid);
   if ((await findActiveWeddingMember(weddingId, actor))?.role !== "admin") throw missing();
   const db = await getDatabase();
-  const records = await db.collection<Stored>("events").find({ weddingId,
+  const cursor = db.collection<Stored>("events").find({ weddingId,
     ...(options.eventId ? { _id: objectId(options.eventId) } : {}), ...(options.scheduled ? { status: "scheduled" as const } : {}),
-  }).sort({ startAt: 1, _id: 1 }).toArray();
+    ...(options.from ? { startAt: { $gte: options.from } } : {}),
+  }).sort({ startAt: 1, _id: 1 });
+  if (options.limit) cursor.limit(options.limit);
+  const records = await cursor.toArray();
   if (options.eventId && !records.length) throw missing();
   return records.map(present);
 }

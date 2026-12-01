@@ -36,7 +36,7 @@ export function membershipWeddingPipeline(authUserId: string, deleted = false) {
               startAt: 1,
               timezone: 1,
               status: 1,
-              slug: 1,
+              slug: deleted ? { $ifNull: ["$previousSlug", "$slug"] } : 1,
             },
           },
         ],

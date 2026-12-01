@@ -67,7 +67,7 @@ describe("server session resolution", () => {
     );
     expect(authDependencies.getSession).toHaveBeenCalledWith({
       headers,
-      query: { disableCookieCache: true },
+      query: { disableCookieCache: true, disableRefresh: true },
     });
   });
   it("does not fabricate a session when auth is unconfigured", async () => {

@@ -2,11 +2,13 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useHydrated } from "@/lib/use-hydrated";
 import { localMinute, toInstant, visibilityLabels, type Ceremony } from "@/modules/planning/events-schema";
 
 type Props = { event?: Ceremony; weddingId: string; timezone: string; weddingDay: string };
 export function EventEditor({ event, weddingId, timezone, weddingDay }: Props) {
   const router = useRouter();
+  const ready = useHydrated();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const base = "/weddings/" + weddingId + "/events";
@@ -35,7 +37,7 @@ export function EventEditor({ event, weddingId, timezone, weddingDay }: Props) {
       router.push(base); router.refresh();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not save the ceremony."); setBusy(false); }
   }
-  return <form onSubmit={submit} className="credentials-form ceremony-form"><fieldset disabled={busy}>
+  return <form method="post" onSubmit={submit} className="credentials-form ceremony-form"><fieldset disabled={!ready || busy}>
     <legend>Schedule &amp; location</legend>
     <label>Ceremony name<input name="name" required maxLength={120} defaultValue={event?.name} placeholder="Choose or type a ceremony" list="ceremonies" /></label>
     <datalist id="ceremonies">{["Engagement","Mehendi","Haldi","Sangeet","Wedding","Reception"].map(name => <option key={name}>{name}</option>)}</datalist>

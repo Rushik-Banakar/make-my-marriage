@@ -1,0 +1,28 @@
+import "server-only";
+import { EventError, readEvents } from "@/modules/planning/events";
+import { localMinute } from "@/modules/planning/events-schema";
+import { InviteError, partnerPanel } from "@/modules/weddings/partner-invites";
+import { getMyWedding } from "@/modules/weddings/service";
+
+export async function getWeddingDashboard(weddingId: string, authUserId: string, now = new Date()) {
+  const wedding = await getMyWedding(weddingId, authUserId);
+  if (!wedding) return null;
+
+  const dayNumber = (instant: string) => Date.parse(localMinute(instant, wedding.timezone).slice(0, 10)) / 86_400_000;
+  const daysUntilWedding = dayNumber(wedding.startAt) - dayNumber(now.toISOString());
+  if (wedding.myRole !== "admin") return { wedding, daysUntilWedding, planning: null };
+
+  try {
+    const [events, partner] = await Promise.all([
+      readEvents(wedding.id, authUserId, { scheduled: true, from: now, limit: 4 }),
+      partnerPanel(wedding.id, authUserId),
+    ]);
+    const partnerStatus = partner.joined ? "joined" : partner.invitation?.failed ? "failed" :
+      partner.invitation ? "pending" : "notInvited";
+    const upcoming = events.map(({ id, name, startAt, venue }) => ({ id, name, startAt, venue: venue?.displayName }));
+    return { wedding, daysUntilWedding, planning: { partnerStatus, upcoming } as const };
+  } catch (error) {
+    if ((error instanceof EventError || error instanceof InviteError) && error.status === 404) return null;
+    throw error;
+  }
+}

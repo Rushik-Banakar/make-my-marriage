@@ -11,6 +11,8 @@ const displayName = z.string().trim().min(1, "Enter both names.").max(100)
   .regex(/^[^\u0000-\u001f\u007f]+$/, "Names cannot contain control characters.");
 
 export const weddingSlugMaxLength = 60;
+export const weddingSlugSchema = z.string().trim().toLowerCase().min(3).max(weddingSlugMaxLength)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens.");
 
 export const createWeddingSchema = z.strictObject({
   brideName: displayName,
@@ -20,8 +22,7 @@ export const createWeddingSchema = z.strictObject({
   description: z.string().trim().max(2000, "Keep the description within 2,000 characters.").optional(),
   startAt: z.iso.datetime().refine((value) => Number.isFinite(Date.parse(value)), "Choose a valid wedding date."),
   timezone: timezoneSchema.default("Asia/Kolkata"),
-  slug: z.string().trim().toLowerCase().min(3).max(weddingSlugMaxLength)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens."),
+  slug: weddingSlugSchema,
   initialOwnerSeat: z.enum(["bride", "groom"]),
 });
 
@@ -34,9 +35,12 @@ export function suggestWeddingSlug(bride: string, groom: string) {
 
 // The first setup screen collects a date, not a ceremony time. Anchor it at
 // noon in the wedding's timezone so browsers in other zones keep the date.
+export const minimumWeddingDate = "1900-01-01";
 export function weddingDateToInstant(date: string, timezone: string): string | null {
+  // Native date inputs can report a partial year while it is being typed.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < minimumWeddingDate) return null;
   const parsedTimezone = timezoneSchema.safeParse(timezone);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !parsedTimezone.success) return null;
+  if (!parsedTimezone.success) return null;
   const target = Date.parse(`${date}T12:00:00.000Z`);
   if (!Number.isFinite(target) || new Date(target).toISOString().slice(0, 10) !== date) return null;
   const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -47,6 +51,7 @@ export function weddingDateToInstant(date: string, timezone: string): string | n
   for (let i = 0; i < 4; i++) {
     const parts = Object.fromEntries(formatter.formatToParts(instant).map(({ type, value }) => [type, value]));
     const local = Date.parse(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}.000Z`);
+    if (!Number.isFinite(local)) return null;
     if (local === target) return new Date(instant).toISOString();
     instant += target - local;
   }

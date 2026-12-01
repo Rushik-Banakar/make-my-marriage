@@ -2,6 +2,7 @@ import "server-only";
 import { Long, ObjectId, type Db, type MongoClient } from "mongodb";
 import { getDatabase } from "@/lib/db/mongodb";
 import type { CreateWeddingInput } from "@/modules/weddings/schema";
+import { releaseLegacyWeddingSlug } from "@/modules/weddings/slug-repository";
 
 const readyByClient = new WeakMap<MongoClient, Map<string, Promise<void>>>();
 
@@ -37,6 +38,7 @@ export async function insertWeddingWithOwner(input: CreateWeddingInput, authUser
   try {
     await session.withTransaction(async () => {
       const options = { session };
+      await releaseLegacyWeddingSlug(db, input.slug, session);
       await db.collection("weddings").insertOne({
         _id: weddingId, slug: input.slug, brideName: input.brideName, groomName: input.groomName,
         ...(input.location ? { location: input.location } : {}),

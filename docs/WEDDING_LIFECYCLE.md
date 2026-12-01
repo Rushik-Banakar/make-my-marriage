@@ -9,8 +9,9 @@ Implemented 24–25 November 2026 at the user's request. This extends the creati
 - A MongoDB transaction sets `deletedAt` and `deletedByAuthUserId` on `weddings`, unpublishes its site and appends `wedding.deleted` to `auditEvents`. Failure to write the audit event rolls the transaction back. No business records or media are physically erased.
 - Deleted weddings are excluded from membership lists and protected detail reads. Deletion preserves membership records so recovery can re-establish the same workspace; the deleted parent prevents current detail access.
 - `/weddings/deleted` lists only weddings deleted by the signed-in user who still has an active Admin membership. The deleting Admin can restore using the same typed confirmation.
-- `POST /api/v1/weddings/{weddingId}/restore` accepts the same body, clears deletion markers and appends `wedding.restored` atomically. The original status and contents are preserved. Restoration never republishes a website.
-- The slug remains reserved during deletion. There is no automatic purge or expiry in this development increment. Permanent erasure, retention limits, shared owner consent and media cleanup need a separate approved workflow before real-user launch.
+- Deletion releases the website address in the same transaction. The previous address is retained privately for confirmation in Deleted Weddings. Addresses on older deleted records can be reclaimed when requested without an index migration.
+- `POST /api/v1/weddings/{weddingId}/restore` accepts the same confirmation plus an optional `replacementSlug`. The original address is reclaimed if available. If the requested address is in use, restoration returns `409 WEDDING_SLUG_TAKEN` and the owner can choose another address. Restoration preserves the wedding contents and leaves its site unpublished.
+- Permanent erasure, retention limits, shared owner consent and media cleanup need a separate approved workflow before real-user launch.
 
 All future wedding modules must check the parent wedding's deletion state through the central server authorization layer before returning or changing child records.
 

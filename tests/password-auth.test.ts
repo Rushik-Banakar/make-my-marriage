@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { getAuth } from "@/lib/auth/server";
+import { getAuth, getSession } from "@/lib/auth/server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/mongodb", () => ({ getMongoClient: () => ({ db: () => ({}) }) }));
@@ -93,6 +93,20 @@ it("validates registration and password recovery against Better Auth", async () 
   expect(session.user).not.toHaveProperty("contactPhone");
   const cookie = authenticated.headers.get("set-cookie")?.split(";")[0];
   expect(cookie).toContain("session_token=");
+
+  const headers = new Headers({ cookie: cookie ?? "" });
+  const original = await getSession(headers);
+  expect(original).not.toBeNull();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 25 * 60 * 60 * 1000);
+  try {
+    expect((await getSession(headers))?.session.expiresAt).toEqual(original?.session.expiresAt);
+    const renewal = await (await getAuth()).handler(new Request(`${origin}/api/auth/get-session`, { headers }));
+    expect(renewal.headers.get("set-cookie")).toContain("session_token=");
+    expect(new Date((await renewal.json()).session.expiresAt).getTime())
+      .toBeGreaterThan(original!.session.expiresAt.getTime());
+  } finally {
+    clock.mockRestore();
+  }
 
   const deliveriesBeforeDuplicate = deliver.mock.calls.length;
   const duplicate = await post("sign-up/email", signup);

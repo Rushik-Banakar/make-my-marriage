@@ -27,13 +27,13 @@ afterAll(async () => {
   if (!enabled) return;
   const { getDatabase } = await import("@/lib/db/mongodb");
   const db = await getDatabase();
-  const weddings = await db.collection("weddings").find({ createdByAuthUserId: owner, slug }).toArray();
+  const weddings = await db.collection("weddings").find({ createdByAuthUserId: owner }).toArray();
   const members = await db.collection("weddingMembers").find({ authUserId: owner }).toArray();
   const ids = [...weddings.map((w) => w._id), ...members.map((m) => m.weddingId as ObjectId)];
   for (const name of ["events", "memberInvites", "weddingMembers", "weddingSites", "weddingBudgets", "weddingPlans", "storageUsage", "auditEvents"]) {
     await db.collection(name).deleteMany({ weddingId: { $in: ids } });
   }
-  await db.collection("weddings").deleteMany({ _id: { $in: ids }, createdByAuthUserId: owner, slug });
+  await db.collection("weddings").deleteMany({ _id: { $in: ids }, createdByAuthUserId: owner });
   vi.unstubAllEnvs();
 });
 
@@ -64,10 +64,20 @@ it.skipIf(!enabled)("commits the full bundle, enforces concurrent slug uniquenes
   await changeWeddingLifecycle(created!.id, owner, slug);
   expect(await getMyWedding(created!.id, owner)).toBeNull();
   expect(await listMyWeddings(owner)).toEqual([]);
-  expect((await listMyWeddings(owner, true)).map((w) => w.id)).toEqual([created!.id]);
-  expect(await db.collection("weddings").findOne({ _id: weddingId })).toMatchObject({ deletedByAuthUserId: owner });
-  await changeWeddingLifecycle(created!.id, owner, slug, true);
-  expect(await getMyWedding(created!.id, owner)).toMatchObject({ status: "draft" });
+  expect(await listMyWeddings(owner, true)).toMatchObject([{ id: created!.id, slug }]);
+  expect(await db.collection("weddings").findOne({ _id: weddingId })).toMatchObject({ deletedByAuthUserId: owner, previousSlug: slug });
+  expect(await db.collection("weddings").findOne({ slug })).toBeNull();
+  const reused = await createWedding(input, owner);
+  expect(reused.slug).toBe(slug);
+  await expect(changeWeddingLifecycle(created!.id, owner, slug, true)).rejects.toMatchObject({ status: 409, code: "WEDDING_SLUG_TAKEN" });
+  const replacementSlug = slug + "-restored";
+  await changeWeddingLifecycle(created!.id, owner, slug, true, replacementSlug);
+  expect(await getMyWedding(created!.id, owner)).toMatchObject({ status: "draft", slug: replacementSlug });
+  expect(await getMyWedding(reused.id, owner)).toMatchObject({ slug });
+  // Simulate a wedding deleted before address release existed.
+  await db.collection("weddings").updateOne({ _id: new ObjectId(reused.id) },
+    { $set: { deletedAt: new Date(), deletedByAuthUserId: owner } });
+  expect((await createWedding(input, owner)).slug).toBe(slug);
   expect(await db.collection("auditEvents").countDocuments({ weddingId })).toBe(3);
   const { sendPartnerInvite, recipientInvite, partnerPanel, cancelPartnerInvite } = await import("@/modules/weddings/partner-invites");
   const creator = { id: owner, email: "creator@example.test", name: "Creator", emailVerified: true };
@@ -104,12 +114,22 @@ it.skipIf(!enabled)("commits the full bundle, enforces concurrent slug uniquenes
   const saved = await saveEvent(created!.id, owner, ceremony);
   const earlier = await saveEvent(created!.id, outsider, { ...ceremony, startAt: "2027-02-13T06:30:00Z" });
   expect((await readEvents(created!.id, owner)).map(e => e.id)).toEqual([earlier.id, saved.id]);
+  const { getWeddingDashboard } = await import("@/modules/weddings/dashboard");
+  const dashboardTime = new Date("2027-02-13T20:00:00Z");
+  await expect(getWeddingDashboard(created!.id, owner, dashboardTime)).resolves.toMatchObject({
+    daysUntilWedding: 0,
+    planning: { partnerStatus: "joined", upcoming: [{ id: saved.id, name: ceremony.name }] },
+  });
+  await expect(getWeddingDashboard(created!.id, "unrelated", dashboardTime)).resolves.toBeNull();
   await expect(saveEvent(created!.id, outsider, { name: "Morning puja", expectedVersion: 1 }, saved.id))
     .resolves.toMatchObject({ version: 2, instructions: ceremony.instructions, visibility: "invitedOnly" });
   await expect(saveEvent(created!.id, owner, { status: "cancelled", expectedVersion: 1 }, saved.id)).rejects.toMatchObject({ status: 409 });
   await saveEvent(created!.id, owner, { status: "cancelled" }, saved.id);
+  await expect(getWeddingDashboard(created!.id, outsider, dashboardTime)).resolves.toMatchObject({
+    planning: { upcoming: [] },
+  });
   expect((await readEvents(created!.id, outsider, { scheduled: true })).map(e => e.id)).toEqual([earlier.id]);
   await expect(readEvents(created!.id, "unrelated")).rejects.toMatchObject({ status: 404 });
   expect(await getMyWedding(created!.id, outsider)).toMatchObject({ myRole: "admin", ownerSeat: "groom" });
-  await expect(changeWeddingLifecycle(created!.id, owner, slug)).rejects.toMatchObject({ status: 409 });
+  await expect(changeWeddingLifecycle(created!.id, owner, replacementSlug)).rejects.toMatchObject({ status: 409 });
 }, 30000);

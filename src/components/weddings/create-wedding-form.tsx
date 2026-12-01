@@ -4,7 +4,8 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/marketing/icon";
-import { createWeddingSchema, suggestWeddingSlug, weddingDateToInstant, weddingSlugMaxLength } from "@/modules/weddings/schema";
+import { useHydrated } from "@/lib/use-hydrated";
+import { createWeddingSchema, minimumWeddingDate, suggestWeddingSlug, weddingDateToInstant, weddingSlugMaxLength } from "@/modules/weddings/schema";
 import "@/components/weddings/wedding-setup.css";
 
 const steps = ["Couple Details", "Wedding Details", "Review & Create"];
@@ -17,6 +18,7 @@ const descriptions = [
 
 export function CreateWeddingForm() {
   const router = useRouter();
+  const ready = useHydrated();
   const [step, setStep] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -78,8 +80,8 @@ export function CreateWeddingForm() {
       <section className="setup-panel" aria-labelledby="setup-title">
         <span className="setup-step-tag">Step {step + 1} of 3 · {steps[step]}</span>
         <h2 id="setup-title">{titles[step]}</h2><p className="setup-description">{descriptions[step]}</p>
-        <form className="credentials-form wedding-setup-form" onSubmit={submit}>
-          <fieldset disabled={pending}>
+        <form className="credentials-form wedding-setup-form" method="post" onSubmit={submit}>
+          <fieldset disabled={!ready || pending}>
             {step === 0 && <div className="setup-fields">
               <div className="wedding-form-row">
                 <label>Bride’s name<input name="brideName" autoComplete="off" maxLength={100} required value={bride} onChange={(e) => setBride(e.target.value)} /></label>
@@ -91,7 +93,7 @@ export function CreateWeddingForm() {
               <p className="setup-info"><Icon name="people" />You’ll be the first co-owner. After creating your wedding, you can invite your partner from its workspace.</p>
             </div>}
             {step === 1 && <div className="setup-fields">
-              <label>Wedding date<input type="date" name="date" min="1900-01-01" max="9999-12-31" required value={date} onChange={(e) => setDate(e.target.value)} /></label>
+              <label>Wedding date<input type="date" name="date" min={minimumWeddingDate} max="9999-12-31" required value={date} onChange={(e) => setDate(e.target.value)} /></label>
               <label>Wedding city or location<input name="location" placeholder="e.g. Jaipur, Rajasthan" maxLength={200} value={location} onChange={(e) => setLocation(e.target.value)} aria-describedby="location-help" /></label>
               <small id="location-help">Add a city or venue if you have one in mind. You can leave this blank for now.</small>
               <label>Wedding title (optional)<input name="title" placeholder="Give your celebration a name" maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} /></label>

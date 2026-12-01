@@ -18,6 +18,7 @@ vi.mock("@/lib/db/mongodb", () => ({ getDatabase: async () => ({
     async findOne(filter: Document) {
       if (name === "weddingMembers") return filter.authUserId === fixture.actor && filter.role === fixture.role ? { role: fixture.role } : null;
       if (name === "weddings") {
+        if (filter.slug && filter.slug !== fixture.pending.slug) return null;
         if (filter.deletedByAuthUserId && filter.deletedByAuthUserId !== fixture.pending.deletedByAuthUserId) return null;
         return Boolean(fixture.pending.deletedAt) === filter.deletedAt.$exists ? fixture.pending : null;
       }
@@ -62,13 +63,15 @@ it("blocks unilateral multi-owner deletion", async () => {
 
 it("retains the wedding and audit history, and restores only for the deleting owner", async () => {
   expect(await changeWeddingLifecycle(id, "owner", "our-wedding")).toEqual({ id, deleted: true });
-  expect(fixture.wedding).toMatchObject({ slug: "our-wedding", status: "draft", deletedByAuthUserId: "owner" });
+  expect(fixture.wedding).toMatchObject({ slug: `~deleted:${id}`, previousSlug: "our-wedding", status: "draft", deletedByAuthUserId: "owner" });
   expect(fixture.wedding.deletedAt).toBeInstanceOf(Date);
   fixture.actor = "other-owner";
   await expect(changeWeddingLifecycle(id, "other-owner", "our-wedding", true)).rejects.toMatchObject({ status: 404 });
   fixture.actor = "owner";
   expect(await changeWeddingLifecycle(id, "owner", "our-wedding", true)).toEqual({ id, deleted: false });
   expect(fixture.wedding.deletedAt).toBeUndefined();
+  expect(fixture.wedding).toMatchObject({ slug: "our-wedding" });
+  expect(fixture.wedding.previousSlug).toBeUndefined();
   expect(fixture.audits.map((event) => event.action)).toEqual(["wedding.deleted", "wedding.restored"]);
 });
 

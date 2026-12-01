@@ -148,6 +148,7 @@ export async function getSession(requestHeaders: Headers) {
   if (!readAuthEnvironment()) return null;
   return (await getAuth()).api.getSession({
     headers: requestHeaders,
-    query: { disableCookieCache: true },
+    // These callers only read sessions and cannot return Better Auth's refresh cookie.
+    query: { disableCookieCache: true, disableRefresh: true },
   });
 }

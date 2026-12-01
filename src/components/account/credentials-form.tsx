@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { PasswordField } from "@/components/account/password-field";
 import {
   countryCodeSchema, emailSchema, nationalPhoneSchema,
@@ -18,6 +19,7 @@ export function CredentialsForm({ signingUp, available, partner = false }: {
   const destination = partner ? "/partner-invitation" : "/weddings";
   const login = partner ? "/login?partner=1" : "/login";
   const router = useRouter();
+  const ready = useHydrated();
   const [pending, setPending] = useState(false);
   const [submission, setSubmission] = useState<{ email: string; accountExists: boolean } | null>(null);
   const [error, setError] = useState("");
@@ -106,7 +108,7 @@ export function CredentialsForm({ signingUp, available, partner = false }: {
       {!available && <p className="account-notice" role="status">
         {signingUp ? "Registration is temporarily unavailable." : "Email login is temporarily unavailable."}
       </p>}
-      <fieldset disabled={!available || pending}>
+      <fieldset disabled={!ready || !available || pending}>
         {signingUp && <label>
           Full name
           <input name="name" autoComplete="name" maxLength={100} required />
