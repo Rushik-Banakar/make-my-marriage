@@ -1,0 +1,30 @@
+.invitation-main { max-width: 1150px; }
+.invitation-heading, .invitation-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.invitation-heading { margin: 24px 0; }
+.invitation-heading h1 { margin-bottom: 8px; }
+.invitation-main .account-button { width: auto; }
+.invitation-main :is(select, textarea, .invitation-share input) {
+  min-width: 0; max-width: 100%; padding: .65rem; border: 1px solid #9cb5a6; border-radius: 8px;
+  background: white; color: inherit; font: inherit;
+}
+.invitation-share label { display: grid; gap: 4px; margin: 12px 0; }
+.invitation-feedback { margin-top: 12px !important; }
+.invitation-builder { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 20px; }
+.invite-form .invite-options { display: flex; flex-wrap: wrap; gap: 8px 16px; min-width: 0; }
+.invite-options label { display: flex; align-items: baseline; gap: .4rem; }
+.invite-options input[type="checkbox"] { width: auto; }
+.invite-preview { background: #e7f2eb; }
+.invite-preview ul, .invite-list ul { list-style: none; padding: 0; margin: 0; }
+.invite-preview li { padding: .75rem 0; border-bottom: 1px solid #c6d8cc; }
+.invite-list li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 0; border-bottom: 1px solid #dce8e0; }
+.invite-status { text-transform: capitalize; }
+.invite-pass { max-width: 640px; padding-bottom: 48px; }
+.invite-pass-hero { margin-bottom: 1.5rem; padding: 2rem 1.5rem; text-align: center; background: #173e34; border-radius: 18px; color: #fff; }
+.invite-pass-hero .account-eyebrow { color: #efe1b5; }
+.invite-pass-hero h1 { color: #fff; margin: .75rem 0; }
+.invite-pass-hero h2 { color: #efe1b5; margin-bottom: .5rem; }
+.invite-message { margin-top: .75rem !important; white-space: pre-wrap; }
+.invite-pass :is(p, h1, h2, h3), .invitation-main :is(p, h1, h2, li) { overflow-wrap: anywhere; }
+.invite-event { margin-top: 12px; }
+.invite-event h3 { margin: 0 0 .5rem; }
+@media (max-width: 690px) { .invitation-builder { grid-template-columns: minmax(0, 1fr); } }

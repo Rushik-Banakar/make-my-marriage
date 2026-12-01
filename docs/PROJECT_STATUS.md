@@ -6,7 +6,7 @@ This file tracks delivered features and the project's current state. Read it bef
 
 ## Current state
 
-The scaffold and responsive public homepage are complete within their stated scope. The homepage previews use illustrative, read-only data. The private application includes email/password registration, Google login, email-code password recovery, membership-scoped My Weddings, private wedding creation, recoverable deletion and restoration, co-owner invitations, ceremonies and itinerary, a private dashboard, organizer membership with ceremony-scoped permissions, co-owner collaborative tasks, event-specific task templates, and the Guest & Family Directory. Local QA covers the co-owner task planning, template import and guest directory workflows. Public-release verification remains open.
+The scaffold and responsive public homepage are complete within their stated scope. The homepage previews use illustrative, read-only data. The private application includes email/password registration, Google login, email-code password recovery, membership-scoped My Weddings, private wedding creation, recoverable deletion and restoration, co-owner invitations, ceremonies and itinerary, a private dashboard, organizer membership with ceremony-scoped permissions, co-owner collaborative tasks, event-specific task templates, the Guest & Family Directory, and event-specific guest invitation links. Local QA covers the co-owner task planning, template import, guest directory and invitation workflows. Invitation review findings remain open in milestone 13. Public-release verification remains open.
 
 The latest feature commit is `99f0640` (Guest & Family Directory), following `998d96c` (Event-specific Task Templates), `b3a58f4` (Collaborative Tasks), `794b9b1` (Members & Permissions) and `373bed7` (private Wedding Dashboard). Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary).
 
@@ -26,6 +26,7 @@ Hosted verification, remote invitation acceptance, independent-inbox signup/rese
 | Collaborative Tasks | Locally verified for co-owners. Deployment and delegated access remain open. | `b3a58f4`, milestone 10 |
 | Event-specific Task Templates | Locally verified for co-owners. Hosted verification remains open. | `998d96c`, milestone 11 |
 | Guest & Family Directory | Locally verified for co-owners. Hosted verification and delegated access remain open. | `99f0640`, milestone 12 |
+| Event-specific Guest Invitations | In progress; local checks passed, two review findings remain open. | Uncommitted, milestone 13 |
 
 **Earlier dashboard verification:** The recorded 1 December dashboard pass passed all 64 tests with Atlas integration enabled, lint, type checking, whitespace checks and the Webpack production build. Its browser checks included signup/login, wedding creation and recovery, ceremonies, partner status, and dashboard widths of 321, 390 and 1281 CSS pixels. The default Turbopack build stalled and was stopped. This documentation update reconciles existing evidence and commits; it does not represent a new application QA run.
 
@@ -298,19 +299,33 @@ In the follow-up pass, 72 standard tests, lint, type checking, the Webpack produ
 
 **Code review and verification · 1 December 2026.** An independent read-only review of all staged, unstaged and untracked directory changes against `998d96c` found no actionable issues. It covered tenant authorization, household lifecycle, ceremony eligibility, schemas, UI, indexes and integration additions against the design contracts. Lint, type checking and all 72 standard tests passed. The full Atlas integration test passed when rerun with network access after the sandboxed attempt failed during initial wedding creation and timed out in cleanup. The Webpack production build and `git diff --check` passed. The default Turbopack build stalled and was stopped; the sandboxed Webpack attempt hit an output-directory permission error, and its rerun outside the sandbox passed. Browser QA was not rerun; the earlier browser evidence and hosted-verification limitations remain separate.
 
+### 13. Event-specific Guest Invitations · 1 December 2026
+
+**In progress for release.** The organizer list and builder adapt the Invitations and Invitation Builder screens from Stitch. The guest view adapts the Personalized Digital Invitation mobile screen. Co-owners can issue a link for an individual or selected household members, choose ceremonies and an expiry, preview each guest’s itinerary, add a personal message, and revoke the link. The builder shows the link at creation for copying or manual WhatsApp sharing.
+
+Each link snapshots exact guest–ceremony pairs and checks them against current eligibility whenever opened. The share token is stored only as a keyed hash. The guest view excludes contact details and internal notes. RSVP submission, analytics, delegated invitation permissions and hosted verification remain open.
+
+**Local QA · 1 December 2026.** In Brave, verified the empty list, household eligibility preview, ineligible members and cancelled ceremonies, single-ceremony creation, signed-out guest access, literal personalization, invalid links, cancellation of the revoke prompt, and denial to a newly opened revoked link. Household members appeared only on their own ceremony cards, and private directory information stayed out of the guest response. The guest layout fit at measured widths of 344, 413 and 1304 CSS pixels. The WhatsApp share link was checked locally without opening WhatsApp. Fixed missing ceremony end times and verified the complete range in Brave.
+
+Live HTTP and Atlas checks verified expired links, invalid and duplicate selections, request replay without redisclosing the token, conflicting requests, hashed token storage and current eligibility narrowing without expanding the original scope. Development index provisioning succeeded on retry. All 74 tests passed with Atlas integration enabled. Lint, type checking, the Webpack production build and `git diff --check` passed. The disposable account, wedding and invitation records were removed.
+
+**Code review and verification · 1 December 2026.** Independent source review of staged, unstaged and untracked invitation changes against `0129703` found two open issues. In `src/modules/guests/invitations.ts`, guest resolution filters ceremony status but not visibility, so changing an invited ceremony to `managersOnly` still exposes its schedule and location through the guest link; enforce guest-visible visibility during resolution and invitation creation. In `src/modules/guests/invitations-http.ts`, anonymous token lookups have no shared IP-based throttle before opening database transactions; add the guest/token endpoint limits required by the API and system designs. These findings are not fixed, and this feature is not marked ready for public release.
+
+The review pass passed lint, type checking, 73 standard tests, the separate Atlas integration test (74 tests total), the Webpack production build (`npm run build -- --webpack`) and `git diff --check`. Webpack was used because of the previously observed Turbopack stall; the default build was not rerun in this pass. Browser QA was not rerun. The user subsequently requested committing and pushing the reviewed implementation with these findings recorded.
+
 ## Agreed feature workflow
 
 Confirmed by the user on 24 November 2026: identify the next feature, discuss and agree its scope and flows, create its UI design in Google Stitch, review and approve that design, then implement it in the website. Do not begin feature implementation before the planning and Stitch design steps are approved. The user subsequently authorized Create a Wedding implementation using the existing Stitch design. Apply the same workflow to future increments.
 
 ## Remaining work
 
-Verify remote invitation acceptance and the task planning and template workflows on a reachable deployment. Milestone 9 records working organizer permissions for ceremonies. Guest itineraries and delegated permissions for future modules remain pending. The design documents govern implementation scope and sequencing.
+Resolve the two invitation review findings in milestone 13 and verify guest invitation links, remote co-owner acceptance, task planning and template workflows on a reachable deployment. Milestone 9 records working organizer permissions for ceremonies. Guest invitation itineraries are implemented locally; broader guest itinerary and delegated permission requirements remain pending. The design documents govern implementation scope and sequencing.
 
 - Public-release authentication follow-ups: stronger password minimum, recipient-level reset cooldown, hosted sender validation and independent-inbox delivery, fresh Google callback/linking checks, timed session expiry and administrative revocation. Account/profile checks and development-only OTP login requirements remain separate work.
 - Broader wedding setup (cover media) and additional server-enforced permissions. Initial creation, location/title/description capture, membership listing and private summary access are implemented locally.
-- Guest itineraries, linked event participants and delegated task access. Delegated organizer ceremony and itinerary access is implemented.
+- Broader guest itineraries, linked event participants and delegated task access. Delegated organizer ceremony and itinerary access is implemented.
 - Persisted budgets, expenses, reports, and authorized exports.
-- Delegated guest directory access, event-specific invitations, RSVP, and analytics.
+- Delegated guest and invitation access, RSVP and analytics.
 - Wedding website editing and publication.
 - Private media uploads, gallery verification, and authorized album access.
 - Remaining PWA, operational, release, and hosting requirements.
