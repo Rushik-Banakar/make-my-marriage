@@ -8,7 +8,7 @@ This file tracks delivered features and the project's current state. Read it bef
 
 The scaffold and responsive public homepage are complete within their stated scope. The homepage previews use illustrative, read-only data. The private application includes email/password registration, Google login, email-code password recovery, membership-scoped My Weddings, private wedding creation, recoverable deletion and restoration, co-owner invitations, ceremonies and itinerary, a private dashboard, organizer membership with ceremony-scoped permissions, co-owner collaborative tasks, event-specific task templates, the Guest & Family Directory, event-specific guest invitation links, RSVP without login, and co-owner event-specific RSVP analytics. Local QA covers the co-owner task planning, template import, guest directory, invitation, RSVP and analytics workflows. The two invitation findings from milestone 13 are addressed in milestone 14. Public-release verification remains open.
 
-The latest feature commit is `6fdc148` (RSVP Without Login and invitation review fixes), following `7d718b2` (Event-specific Guest Invitations), `99f0640` (Guest & Family Directory), `998d96c` (Event-specific Task Templates), `b3a58f4` (Collaborative Tasks), `794b9b1` (Members & Permissions) and `373bed7` (private Wedding Dashboard). Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary).
+The latest feature commit is `0d567e9` (Event-specific RSVP Analytics), following `6fdc148` (RSVP Without Login and invitation review fixes), `7d718b2` (Event-specific Guest Invitations), `99f0640` (Guest & Family Directory), `998d96c` (Event-specific Task Templates), `b3a58f4` (Collaborative Tasks), `794b9b1` (Members & Permissions) and `373bed7` (private Wedding Dashboard). Earlier feature commits include `17c65ad` (creation, deletion and restoration), `912b2d8` (co-owner invitations and Gmail delivery), and `8456060` (events and itinerary).
 
 Hosted verification, remote invitation acceptance, independent-inbox signup/reset delivery, a fresh Google callback, timed expiry and administrative revocation remain open. The permissive password policy and remaining authentication review items require attention before public release.
 
@@ -28,7 +28,7 @@ Hosted verification, remote invitation acceptance, independent-inbox signup/rese
 | Guest & Family Directory | Locally verified for co-owners. Hosted verification and delegated access remain open. | `99f0640`, milestone 12 |
 | Event-specific Guest Invitations | Locally verified; prior review findings addressed in milestone 14. Hosted verification remains open. | `7d718b2`, milestone 13 |
 | RSVP Without Login | Locally verified; source review found no actionable issues. Hosted verification remains open. | `6fdc148`, milestone 14 |
-| Event-specific RSVP Analytics | Implemented and locally verified for co-owners. Hosted verification remains open. | Uncommitted, milestone 15 |
+| Event-specific RSVP Analytics | Implemented and locally verified for co-owners. Hosted verification remains open. | `0d567e9`, milestone 15 |
 
 **Earlier dashboard verification:** The recorded 1 December dashboard pass passed all 64 tests with Atlas integration enabled, lint, type checking, whitespace checks and the Webpack production build. Its browser checks included signup/login, wedding creation and recovery, ceremonies, partner status, and dashboard widths of 321, 390 and 1281 CSS pixels. The default Turbopack build stalled and was stopped. This documentation update reconciles existing evidence and commits; it does not represent a new application QA run.
 
@@ -331,7 +331,7 @@ The development indexes were provisioned. Run `npm run db:setup` in the target e
 
 ### 15. Event-specific RSVP Analytics · 2 December 2026
 
-**Locally verified for co-owners.** The private RSVP Analytics page adapts the Stitch RSVP Analytics desktop design into ceremony headcount cards, a response distribution, and a guest and household roster. Co-owners can select a ceremony, filter by response, search guest or household names, and refresh the report. The wedding dashboard links to the breakdown for each upcoming guest-visible ceremony.
+**Locally verified for co-owners.** Commit: `0d567e9`. The private RSVP Analytics page adapts the Stitch RSVP Analytics desktop design into ceremony headcount cards, a response distribution, and a guest and household roster. Co-owners can select a ceremony, filter by response, search guest or household names, and refresh the report. The wedding dashboard links to the breakdown for each upcoming guest-visible ceremony.
 
 The ceremony summary API and private pages derive counts from active guest–ceremony eligibility and the latest saved responses. Guests without a response count as pending, and expected attendance equals the attending count. Removed guests, revoked eligibility, drafts, cancellations and organizer-only ceremonies are excluded. Co-owner and wedding scope checks run on the server. Delegated analytics access remains open.
 
