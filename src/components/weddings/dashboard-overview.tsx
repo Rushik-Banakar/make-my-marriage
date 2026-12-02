@@ -39,6 +39,7 @@ export function DashboardOverview({ dashboard }: {
         <Link className="account-button subtle" href={base + "/tasks"}>Task Planner</Link>
         <Link className="account-button subtle" href={base + "/guests"}>Guest &amp; Family Directory</Link>
         <Link className="account-button subtle" href={base + "/invitations"}>Guest Invitations</Link>
+        <Link className="account-button subtle" href={base + "/rsvp"}>RSVP Analytics</Link>
         <Link className="account-button subtle" href={base + "/partner"}>
           {planning.partnerStatus === "notInvited" ? "Invite your partner" : "Manage partner"}
         </Link>
@@ -64,6 +65,16 @@ export function DashboardOverview({ dashboard }: {
           <p>{partnerLabels[planning.partnerStatus]}</p>
         </section>
       </div>
+      <section className="wedding-setup-card dashboard-ceremonies" aria-labelledby="dashboard-rsvp">
+        <div className="dashboard-section-heading">
+          <h2 id="dashboard-rsvp">Upcoming ceremony RSVPs</h2>
+          <Link className="account-text-link" href={base + "/rsvp"}>Open RSVP Analytics →</Link>
+        </div>
+        {planning.rsvp.length ? <ol>{planning.rsvp.map(event => <li key={event.eventId}>
+          <div className="dashboard-event-title"><Link href={base + "/rsvp?event=" + event.eventId}>{event.name}</Link></div>
+          <p>{event.attending} attending · {event.pending} pending · {event.invited} invited</p>
+        </li>)}</ol> : <p>Upcoming guest-visible ceremonies will appear here.</p>}
+      </section>
       <section className="wedding-setup-card dashboard-ceremonies" aria-labelledby="dashboard-tasks">
         <div className="dashboard-section-heading">
           <h2 id="dashboard-tasks">Tasks due soon</h2>

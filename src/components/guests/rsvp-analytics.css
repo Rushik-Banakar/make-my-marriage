@@ -1,0 +1,56 @@
+.rsvp-analytics {
+  --rsvp-attending: #244a40;
+  --rsvp-pending: #e3c193;
+  --rsvp-undecided: #8aab9e;
+  --rsvp-declined: #ad7671;
+  max-width: 1160px;
+}
+.rsvp-report-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin: 1.5rem 0; }
+.rsvp-report-heading h1 { margin-bottom: .35rem; }
+.rsvp-report-heading .account-button, .rsvp-report-filters .account-button { width: auto; }
+.rsvp-report-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+.rsvp-report-metrics div { display: grid; gap: .5rem; padding: .9rem; border: 1px solid #dce8e0; border-radius: 14px; background: white; }
+.rsvp-report-metrics span { color: #465c51; font-weight: 700; }
+.rsvp-report-metrics strong, .rsvp-donut strong { font: 500 2rem/1 "Newsreader Variable", Georgia, serif; color: #0a332a; }
+.rsvp-report-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.rsvp-event-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: .75rem; margin-top: .8rem; }
+.rsvp-event-card, .rsvp-distribution { margin: 0; padding: 1rem; overflow-wrap: anywhere; }
+.rsvp-event-card[data-selected="true"] { border-color: #668e7f; background: #edf6ef; }
+.rsvp-event-card h3 a { text-decoration: underline; text-underline-offset: .2em; }
+.rsvp-event-card time { display: block; margin-top: .35rem; color: #465c51; }
+.rsvp-event-bar { display: flex; gap: 2px; overflow: hidden; height: .5rem; margin: .75rem 0; border-radius: 99px; background: #dae5de; }
+.rsvp-event-bar span { flex-basis: 0; }
+.rsvp-analytics [data-status="attending"] { background: var(--rsvp-attending); }
+.rsvp-analytics [data-status="pending"] { background: var(--rsvp-pending); }
+.rsvp-analytics [data-status="undecided"] { background: var(--rsvp-undecided); }
+.rsvp-analytics [data-status="declined"] { background: var(--rsvp-declined); }
+.rsvp-distribution h2 { margin-bottom: .65rem; }
+.rsvp-donut {
+  display: grid; place-items: center; width: min(160px, 100%); aspect-ratio: 1;
+  margin: .75rem auto; border-radius: 50%; background: var(--rsvp-ring, #dae5de);
+}
+.rsvp-donut div {
+  display: grid; place-content: center; gap: .3rem; width: 76%; aspect-ratio: 1;
+  border-radius: 50%; background: white; text-align: center; font-size: .8rem;
+}
+.rsvp-distribution ul { list-style: none; margin-top: .5rem; padding: 0; }
+.rsvp-distribution li, .rsvp-distribution p { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; padding: .25rem 0; }
+.rsvp-distribution li span { display: inline-flex; align-items: center; gap: .5rem; }
+.rsvp-distribution li i { width: .65rem; height: .65rem; border-radius: 50%; }
+.rsvp-report-filters { display: flex; align-items: end; flex-wrap: wrap; gap: .6rem; margin-bottom: .9rem; }
+.rsvp-report-filters label { display: grid; gap: .3rem; flex: 1 1 130px; min-width: 0; font-weight: 700; }
+.rsvp-report-filters :is(input, select) {
+  min-width: 0; min-height: 44px; width: 100%; padding: .45rem .6rem;
+  border: 1px solid #9ab3a6; border-radius: 8px; color: #173e34; background: #f2f8f4; font: inherit;
+}
+.rsvp-table-wrap { overflow-x: auto; }
+.rsvp-table-wrap table { width: 100%; border-collapse: collapse; text-align: left; }
+.rsvp-table-wrap th, .rsvp-table-wrap td { padding: .65rem; border-bottom: 1px solid #deeae1; overflow-wrap: anywhere; }
+.rsvp-table-wrap thead { background: #edf6ef; }
+.rsvp-status { display: inline-block; padding: .2rem .6rem; border-radius: 99px; background: #e2eee8; color: #173e34; }
+.rsvp-status[data-tone="pending"] { background: #f6e6cb; color: #5a431f; }
+.rsvp-status[data-tone="declined"] { background: #f3e0de; color: #722c29; }
+.rsvp-pagination { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1rem; margin-top: .7rem; }
+.rsvp-pagination a { text-decoration: underline; }
+.rsvp-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 710px) { .rsvp-report-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -6,6 +6,7 @@ import { getMyWedding } from "@/modules/weddings/service";
 import { eventAccess } from "@/lib/permissions/event-access";
 import { ObjectId } from "mongodb";
 import { listTasks, TaskError } from "@/modules/planning/tasks";
+import { readRsvpDashboard } from "@/modules/guests/rsvp-analytics";
 
 export async function getWeddingDashboard(weddingId: string, authUserId: string, now = new Date()) {
   const wedding = await getMyWedding(weddingId, authUserId);
@@ -27,8 +28,10 @@ export async function getWeddingDashboard(weddingId: string, authUserId: string,
     const partnerStatus = partner.joined ? "joined" : partner.invitation?.failed ? "failed" :
       partner.invitation ? "pending" : "notInvited";
     const upcoming = events.map(({ id, name, startAt, venue }) => ({ id, name, startAt, venue: venue?.displayName }));
+    const rsvp = await readRsvpDashboard(wedding.id, authUserId, upcoming.map(event => event.id));
+    if (!rsvp) return null;
     const dueTasks = tasks.map(({ id, title, dueAt }) => ({ id, title, dueAt: dueAt!, overdue: Date.parse(dueAt!) < now.getTime() }));
-    return { wedding, daysUntilWedding, canViewCeremonies: true, planning: { partnerStatus, upcoming, dueTasks } as const };
+    return { wedding, daysUntilWedding, canViewCeremonies: true, planning: { partnerStatus, upcoming, dueTasks, rsvp } as const };
   } catch (error) {
     if ((error instanceof EventError || error instanceof InviteError || error instanceof TaskError) && error.status === 404) return null;
     throw error;
