@@ -27,4 +27,61 @@
 .invite-pass :is(p, h1, h2, h3), .invitation-main :is(p, h1, h2, li) { overflow-wrap: anywhere; }
 .invite-event { margin-top: 12px; }
 .invite-event h3 { margin: 0 0 .5rem; }
+.invite-rsvp-intro { margin-bottom: 1.5rem; }
+.invite-rsvp-intro h2 { margin: .35rem 0; }
+.invite-rsvp-confirmed { text-align: center; }
+.invite-rsvp-check {
+  display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%;
+  background: #d5e9dd; color: #173e34; font-size: 1.4rem;
+}
+.invite-rsvp-progress {
+  display: grid; gap: .5rem; margin-top: 1rem; padding: .85rem 1rem; border-radius: 12px;
+  background: #e0ebe3; color: #173e34; text-align: left;
+}
+.invite-rsvp-progress div { display: flex; justify-content: space-between; gap: .5rem; }
+.invite-rsvp-progress progress {
+  width: 100%; height: .55rem; border: 0; border-radius: 1rem; overflow: hidden;
+  background: #cbdcd1; accent-color: #244a40;
+}
+.invite-rsvp-progress progress::-webkit-progress-bar { background: #cbdcd1; }
+.invite-rsvp-progress progress::-webkit-progress-value { background: #244a40; }
+.invite-rsvp-progress progress::-moz-progress-bar { background: #244a40; }
+.invite-rsvp-deadline { color: #634b29; margin-top: .5rem; font-weight: 700; }
+.invite-rsvp-guest, .invite-rsvp-summary {
+  min-inline-size: 0; padding: .65rem 0; margin: .35rem 0 0; border: 0;
+  border-bottom: 1px solid #dae5de; overflow-wrap: anywhere;
+}
+.invite-rsvp-guest legend { padding: 0; font-weight: 700; }
+.invite-rsvp-choices, .invite-rsvp-totals { display: flex; flex-wrap: wrap; gap: .45rem; }
+.invite-rsvp-choices label {
+  position: relative; display: inline-flex; min-height: 44px; align-items: center; justify-content: center;
+  padding: .45rem .65rem; border: 1px solid #a8bdb0; border-radius: 9px;
+  background: #edf5ef; color: #173e34; font-size: .86rem; font-weight: 700; cursor: pointer;
+}
+.invite-rsvp-choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.invite-rsvp-choices label:has(input:focus-visible) { outline: 2px solid #173e34; outline-offset: 2px; }
+.invite-rsvp-choices label:has(input:disabled) { cursor: default; opacity: .65; }
+.invite-rsvp-choices label:has(input:checked), .invite-rsvp-summary [data-status], .invite-rsvp-totals [data-status] {
+  background: #e0ebe3; color: #173e34;
+}
+.invite-rsvp-choices label[data-status="attending"]:has(input:checked), .invite-rsvp-summary [data-status="attending"], .invite-rsvp-totals [data-status="attending"] {
+  background: #173e34; color: white; border-color: #173e34;
+}
+.invite-rsvp-choices label[data-status="declined"]:has(input:checked), .invite-rsvp-summary [data-status="declined"], .invite-rsvp-totals [data-status="declined"] {
+  background: #ffdad6; color: #7c2222; border-color: #a76b67;
+}
+.invite-rsvp-choices label[data-status="undecided"]:has(input:checked), .invite-rsvp-summary [data-status="undecided"], .invite-rsvp-totals [data-status="undecided"] {
+  background: #f6e6cb; color: #5a431f; border-color: #a08a66;
+}
+.invite-rsvp-summary { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.invite-rsvp-totals { justify-content: center; list-style: none; margin: .65rem 0 0; padding: 0; }
+.invite-rsvp-summary [data-status], .invite-rsvp-totals [data-status] {
+  padding: .3rem .6rem; border-radius: 999px; font-size: .85rem; font-weight: 700;
+}
+.invite-rsvp-actions {
+  position: sticky; bottom: 0; z-index: 1; margin-top: .75rem; padding: .75rem .25rem max(.75rem, env(safe-area-inset-bottom));
+  background: #f1fcf4; box-shadow: 0 -4px 12px rgba(36, 74, 64, .06);
+}
+.invite-rsvp-actions p { margin: 0 .5rem .5rem; color: #7c2222; }
+.invite-rsvp-actions button:disabled { cursor: default; }
 @media (max-width: 690px) { .invitation-builder { grid-template-columns: minmax(0, 1fr); } }

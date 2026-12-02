@@ -36,6 +36,10 @@ try {
   await db.collection("invitations").createIndex({ weddingId: 1, createdByAuthUserId: 1, idempotencyKey: 1 },
     { unique: true, partialFilterExpression: { idempotencyKey: { $exists: true } } });
   await db.collection("invitationRecipients").createIndex({ weddingId: 1, invitationId: 1, guestId: 1 }, { unique: true });
+  await db.collection("rsvpResponses").createIndex({ eventGuestId: 1 }, { unique: true });
+  await db.collection("rsvpResponses").createIndex({ weddingId: 1, eventId: 1, status: 1 });
+  await db.collection("rsvpHistory").createIndex({ weddingId: 1, eventGuestId: 1, changedAt: -1 });
+  await db.collection("guestInvitationLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   await db.collection("taskTemplates").createIndex({ weddingId: 1, scope: 1, isActive: 1 });
   const applications = db.collection("taskTemplateApplications");
   await applications.createIndex({ weddingId: 1, actorAuthUserId: 1, key: 1 }, { unique: true });

@@ -1,10 +1,11 @@
 import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { ObjectId, type ClientSession, type Db } from "mongodb";
+import { ObjectId, type ClientSession, type Db, type WithId } from "mongodb";
 import { readAuthEnvironment } from "@/lib/auth/config";
 import { getDatabase } from "@/lib/db/mongodb";
 import { findWeddingAdmin, findActiveWeddingMember } from "@/lib/permissions/wedding-access";
-import { invitationInput, invitationToken, type invitationKinds, type GuestInvitationView } from "@/modules/guests/invitation-schema";
+import { invitationInput, invitationToken, rsvpPairKey, rsvpResponses,
+  type invitationKinds, type GuestInvitationView, type RsvpResult, type RsvpStatus } from "@/modules/guests/invitation-schema";
 
 export class InvitationError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -28,8 +29,16 @@ type Invitation = {
 type InvitationRecipient = { weddingId: ObjectId; invitationId: ObjectId; guestId: ObjectId; eventIds: ObjectId[]; addedAt: Date };
 type Guest = { fullName: string; groupId: ObjectId | null; status: string };
 type Event = { name: string; startAt: Date; endAt: Date; venue?: { displayName?: string; address?: string };
-  dressCode?: string; status: string };
+  dressCode?: string; status: string; rsvpCutoffAt?: Date };
 type Eligibility = { guestId: ObjectId; eventId: ObjectId; status: string };
+type SavedRsvp = Pick<Eligibility, "guestId" | "eventId"> & {
+  weddingId: ObjectId; eventGuestId: ObjectId; status: RsvpStatus; version: number;
+  respondedAt: Date; updatedViaInvitationId: ObjectId;
+};
+const visibleCeremonies = {
+  status: { $in: ["scheduled", "completed"] },
+  visibility: { $in: ["invitedOnly", "public"] },
+};
 async function write<T>(weddingId: ObjectId, actor: string, work: (db: Db, session: ClientSession) => Promise<T>) {
   const db = await getDatabase();
   return db.client.withSession(session => session.withTransaction(async () => {
@@ -82,7 +91,7 @@ export async function createGuestInvitation(id: string, actor: string, input: un
       _id: { $in: data.recipientGuestIds.map(parseId) }, ...(guestGroupId ? { groupId: guestGroupId } : {}) }, options).toArray();
     const scopeEventIds = data.scopeEventIds.map(parseId);
     const liveEvents = await db.collection<Event>("events").countDocuments({ weddingId, _id: { $in: scopeEventIds },
-      status: { $in: ["scheduled", "completed"] } }, options);
+      ...visibleCeremonies }, options);
     if (recipients.length !== data.recipientGuestIds.length || liveEvents !== scopeEventIds.length)
       throw new InvitationError(422, "Choose active recipients and scheduled ceremonies from this wedding.");
     const pairs = await db.collection<Eligibility>("eventGuests").find({ weddingId, status: "invited",
@@ -125,7 +134,10 @@ export async function revokeGuestInvitation(id: string, actor: string, invitatio
   });
 }
 
-export async function readGuestInvitation(rawToken: string): Promise<GuestInvitationView> {
+async function withGuestInvitation<T>(rawToken: string, mutate: boolean, work: (context: {
+  db: Db; session: ClientSession; invitation: WithId<Invitation>; view: GuestInvitationView;
+  pairs: Map<string, WithId<Eligibility>>;
+}) => Promise<T> | T) {
   const token = invitationToken.safeParse(rawToken);
   if (!token.success) throw unavailable();
   const db = await getDatabase();
@@ -136,6 +148,12 @@ export async function readGuestInvitation(rawToken: string): Promise<GuestInvita
     }, options);
     if (!invitation) throw unavailable();
     const { weddingId, scopeEventIds } = invitation;
+    if (mutate) {
+      // Serialize with ceremony, eligibility, invitation and wedding lifecycle changes.
+      const locked = await db.collection("weddings").updateOne({ _id: weddingId, deletedAt: { $exists: false } },
+        { $inc: { invitationRevision: 1 } }, options);
+      if (!locked.matchedCount) throw unavailable();
+    }
     const wedding = await db.collection("weddings").findOne({ _id: weddingId, deletedAt: { $exists: false } },
       { session, projection: { title: 1, brideName: 1, groomName: 1, timezone: 1 } });
     if (!wedding) throw unavailable();
@@ -143,27 +161,97 @@ export async function readGuestInvitation(rawToken: string): Promise<GuestInvita
     const guests = await db.collection<Guest>("guests").find({ weddingId, status: "active", _id: { $in: rows.map(row => row.guestId) } },
       { session, projection: { fullName: 1 } }).sort({ fullName: 1, _id: 1 }).toArray();
     const events = await db.collection<Event>("events").find({ weddingId, _id: { $in: scopeEventIds },
-      status: { $in: ["scheduled", "completed"] } }, { session,
-      projection: { name: 1, startAt: 1, endAt: 1, "venue.displayName": 1, "venue.address": 1, dressCode: 1 },
+      ...visibleCeremonies }, { session,
+      projection: { name: 1, startAt: 1, endAt: 1, "venue.displayName": 1, "venue.address": 1, dressCode: 1,
+        status: 1, rsvpCutoffAt: 1 },
     }).sort({ startAt: 1, _id: 1 }).toArray();
     const pairs = await db.collection<Eligibility>("eventGuests").find({ weddingId, status: "invited",
       guestId: { $in: guests.map(guest => guest._id) }, eventId: { $in: events.map(event => event._id) } }, options).toArray();
-    const recipients = guests.map(guest => {
-      const original = rows.find(row => row.guestId.equals(guest._id))?.eventIds;
-      const eventIds = pairs.filter(pair => pair.guestId.equals(guest._id) &&
-        original?.some(eventId => eventId.equals(pair.eventId))).map(pair => pair.eventId.toHexString());
-      return { guestId: guest._id.toHexString(), displayName: guest.fullName, eventIds };
-    }).filter(guest => guest.eventIds.length);
+    const original = new Map(rows.map(row => [row.guestId.toHexString(), new Set(row.eventIds.map(event => event.toHexString()))]));
+    const eligiblePairs = new Map<string, WithId<Eligibility>>();
+    const eventsByGuest = new Map<string, string[]>();
+    for (const pair of pairs) {
+      const guestId = pair.guestId.toHexString(), eventId = pair.eventId.toHexString();
+      if (!original.get(guestId)?.has(eventId)) continue;
+      eligiblePairs.set(rsvpPairKey({ guestId, eventId }), pair);
+      const eventIds = eventsByGuest.get(guestId) ?? [];
+      eventIds.push(eventId);
+      eventsByGuest.set(guestId, eventIds);
+    }
+    const recipients = guests.flatMap(guest => {
+      const guestId = guest._id.toHexString();
+      const eventIds = eventsByGuest.get(guestId);
+      return eventIds ? [{ guestId, displayName: guest.fullName, eventIds }] : [];
+    });
     if (!recipients.length) throw unavailable();
     const permitted = new Set(recipients.flatMap(guest => guest.eventIds));
-    return {
+    const saved = await db.collection<SavedRsvp>("rsvpResponses").find({
+      weddingId, eventGuestId: { $in: [...eligiblePairs.values()].map(pair => pair._id) },
+    }, options).toArray();
+    const savedByPair = new Map(saved.map(row => [row.eventGuestId.toHexString(), row]));
+    const view: GuestInvitationView = {
       invitationId: invitation._id.toHexString(),
       weddingTitle: (wedding.title || wedding.brideName + " & " + wedding.groomName) as string,
       timezone: wedding.timezone as string, headline: invitation.headline, message: invitation.message, recipients,
-      events: events.filter(event => permitted.has(event._id.toHexString())).map(event => ({
-        eventId: event._id.toHexString(), name: event.name, startAt: event.startAt.toISOString(), endAt: event.endAt.toISOString(),
-        venue: event.venue?.displayName, address: event.venue?.address, dressCode: event.dressCode,
-      })),
+      expiresAt: invitation.expiresAt.toISOString(),
+      events: events.filter(event => permitted.has(event._id.toHexString())).map(event => {
+        const closesAt = new Date(Math.min(+invitation.expiresAt, +event.startAt, +(event.rsvpCutoffAt ?? event.startAt)));
+        return { eventId: event._id.toHexString(), name: event.name, startAt: event.startAt.toISOString(), endAt: event.endAt.toISOString(),
+          venue: event.venue?.displayName, address: event.venue?.address, dressCode: event.dressCode,
+          rsvpOpen: event.status === "scheduled" && +closesAt > Date.now(), rsvpClosesAt: closesAt.toISOString() };
+      }),
+      responses: [...eligiblePairs.values()].map(pair => {
+        const current = savedByPair.get(pair._id.toHexString());
+        return { guestId: pair.guestId.toHexString(), eventId: pair.eventId.toHexString(),
+          status: current?.status ?? "pending", version: current?.version ?? 0 };
+      }),
     };
+    return work({ db, session, invitation, view, pairs: eligiblePairs });
   }, { readConcern: { level: "snapshot" } }));
+}
+
+export function readGuestInvitation(token: string) {
+  return withGuestInvitation(token, false, ({ view }) => view);
+}
+
+export function saveGuestRsvp(token: string, input: unknown) {
+  const requested = rsvpResponses.parse(input);
+  return withGuestInvitation(token, true, async ({ db, session, invitation, view, pairs }) => {
+    const now = new Date();
+    if (invitation.expiresAt <= now) throw unavailable();
+    const closesAt = new Map(view.events.filter(event => event.rsvpOpen).map(event => [event.eventId, Date.parse(event.rsvpClosesAt)]));
+    const currentByPair = new Map(view.responses.map(response => [rsvpPairKey(response), response]));
+    const changes = [];
+    const history = [];
+    const results: RsvpResult[] = [];
+    const { weddingId } = invitation;
+    for (const { guestId, eventId, status, expectedVersion } of requested) {
+      const key = rsvpPairKey({ guestId, eventId });
+      const pair = pairs.get(key);
+      const current = currentByPair.get(key);
+      if (!pair || !current) throw new InvitationError(403, "One or more guests are no longer invited to a selected ceremony.");
+      if ((closesAt.get(eventId) ?? 0) <= +now) throw new InvitationError(409, "RSVP has closed for a selected ceremony.");
+      if (current.status === status) {
+        results.push({ guestId, eventId, status, version: current.version });
+        continue;
+      }
+      if (current.version !== expectedVersion) throw new InvitationError(409, "These responses changed. Review the latest answers before submitting again.");
+      const version = current.version + 1;
+      const eventGuestId = pair._id;
+      changes.push({ updateOne: { filter: { weddingId, eventGuestId, version: expectedVersion },
+        update: { $set: { status, version, respondedAt: now, updatedViaInvitationId: invitation._id },
+          $setOnInsert: { weddingId, eventGuestId, guestId: pair.guestId, eventId: pair.eventId } },
+        upsert: expectedVersion === 0 } });
+      history.push({ weddingId, eventGuestId, oldStatus: current.status, newStatus: status,
+        changedAt: now, sourceInvitationId: invitation._id, actorType: "guestLink" });
+      results.push({ guestId, eventId, status, version });
+    }
+    if (changes.length) {
+      const written = await db.collection<SavedRsvp>("rsvpResponses").bulkWrite(changes, { session });
+      if (written.matchedCount + written.upsertedCount !== changes.length)
+        throw new InvitationError(409, "These responses changed. Review the latest answers before submitting again.");
+      await db.collection("rsvpHistory").insertMany(history, { session });
+    }
+    return { results };
+  });
 }

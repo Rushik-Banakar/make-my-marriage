@@ -30,7 +30,7 @@ afterAll(async () => {
   const weddings = await db.collection("weddings").find({ createdByAuthUserId: owner }).toArray();
   const members = await db.collection("weddingMembers").find({ authUserId: owner }).toArray();
   const ids = [...weddings.map((w) => w._id), ...members.map((m) => m.weddingId as ObjectId)];
-  for (const name of ["invitations", "invitationRecipients", "guestGroups", "guests", "eventGuests", "taskTemplates", "taskTemplateApplications", "tasks", "taskComments", "events", "memberPermissions", "memberInvites", "weddingMembers", "weddingSites", "weddingBudgets", "weddingPlans", "storageUsage", "auditEvents"]) {
+  for (const name of ["invitations", "invitationRecipients", "rsvpResponses", "rsvpHistory", "guestGroups", "guests", "eventGuests", "taskTemplates", "taskTemplateApplications", "tasks", "taskComments", "events", "memberPermissions", "memberInvites", "weddingMembers", "weddingSites", "weddingBudgets", "weddingPlans", "storageUsage", "auditEvents"]) {
     await db.collection(name).deleteMany({ weddingId: { $in: ids } });
   }
   await db.collection("weddings").deleteMany({ _id: { $in: ids }, createdByAuthUserId: owner });
@@ -167,8 +167,10 @@ it.skipIf(!enabled)("commits the full bundle, enforces concurrent slug uniquenes
   const roster = await readDirectory(created!.id, owner);
   expect(roster.guests.find(guest => guest.id === firstGuest.id)?.eventIds).toEqual([]);
   expect(roster.guests.find(guest => guest.id === secondGuest.id)?.eventIds).toEqual([earlier.id]);
-  const { createGuestInvitation, readGuestInvitation, revokeGuestInvitation, listGuestInvitations } = await import("@/modules/guests/invitations");
-  const reception = await saveEvent(created!.id, owner, { ...ceremony, name: "Reception", instructions: "Private organizer note" });
+  const { createGuestInvitation, readGuestInvitation, revokeGuestInvitation, listGuestInvitations, saveGuestRsvp } =
+    await import("@/modules/guests/invitations");
+  const reception = await saveEvent(created!.id, owner, { ...ceremony, name: "Reception", instructions: "Private organizer note",
+    startAt: new Date(Date.now() + 2 * 86_400_000).toISOString(), endAt: new Date(Date.now() + 3 * 86_400_000).toISOString() });
   await setEventInvitees(created!.id, owner, reception.id, { guestIds: [firstGuest.id, secondGuest.id] });
   const invitationInput = { kind: "family", guestGroupId: family.id, recipientGuestIds: [firstGuest.id, secondGuest.id],
     scopeEventIds: [earlier.id, reception.id], expiresAt: new Date(Date.now() + 86400000).toISOString(), message: "Join us!" };
@@ -182,6 +184,28 @@ it.skipIf(!enabled)("commits the full bundle, enforces concurrent slug uniquenes
     { guestId: secondGuest.id, displayName: "Second Guest", eventIds: expect.arrayContaining([earlier.id, reception.id]) },
   ]);
   expect(JSON.stringify(invited)).not.toMatch(/@example\.test|Private organizer note/);
+  const firstAnswer = { guestId: firstGuest.id, eventId: reception.id, status: "attending", expectedVersion: 0 };
+  const secondAnswer = { ...firstAnswer, guestId: secondGuest.id, status: "undecided" };
+  const uninvitedAnswer = { ...firstAnswer, eventId: earlier.id };
+  await expect(saveGuestRsvp(guestToken, [firstAnswer, uninvitedAnswer])).rejects.toMatchObject({ status: 403 });
+  expect(await db.collection("rsvpResponses").countDocuments({ weddingId })).toBe(0);
+  const firstSave = await saveGuestRsvp(guestToken, [firstAnswer, secondAnswer]);
+  expect(firstSave.results.map(row => [row.status, row.version])).toEqual([["attending", 1], ["undecided", 1]]);
+  expect(await saveGuestRsvp(guestToken, [firstAnswer, secondAnswer])).toEqual(firstSave);
+  expect(await db.collection("rsvpHistory").countDocuments({ weddingId })).toBe(2);
+  const race = await Promise.allSettled(["declined", "attending"].map(status =>
+    saveGuestRsvp(guestToken, [{ ...secondAnswer, status, expectedVersion: 1 }])));
+  expect(race.filter(result => result.status === "fulfilled")).toHaveLength(1);
+  expect(race.find(result => result.status === "rejected")).toMatchObject({ reason: { status: 409 } });
+  expect(await db.collection("rsvpHistory").countDocuments({ weddingId })).toBe(3);
+  expect((await readGuestInvitation(guestToken)).responses).toContainEqual(expect.objectContaining({
+    guestId: secondGuest.id, eventId: reception.id, version: 2,
+  }));
+  await saveEvent(created!.id, owner, { visibility: "managersOnly" }, reception.id);
+  expect((await readGuestInvitation(guestToken)).events.map(event => event.eventId)).toEqual([earlier.id]);
+  await expect(saveGuestRsvp(guestToken, [firstAnswer])).rejects.toMatchObject({ status: 403 });
+  await saveEvent(created!.id, owner, { visibility: "invitedOnly", status: "completed" }, reception.id);
+  await expect(saveGuestRsvp(guestToken, [firstAnswer])).rejects.toMatchObject({ status: 409 });
   const replay = await createGuestInvitation(created!.id, outsider, invitationInput, "qa-invitation");
   expect(replay).toEqual({ invitationId: invitation.invitationId, alreadyCreated: true, status: "active" });
   expect(JSON.stringify(await listGuestInvitations(created!.id, owner))).not.toContain(guestToken);
@@ -190,6 +214,7 @@ it.skipIf(!enabled)("commits the full bundle, enforces concurrent slug uniquenes
   expect((await readGuestInvitation(guestToken)).events.map(event => event.eventId)).toEqual([reception.id]);
   await revokeGuestInvitation(created!.id, owner, invitation.invitationId);
   await expect(readGuestInvitation(guestToken)).rejects.toMatchObject({ status: 404 });
+  await expect(saveGuestRsvp(guestToken, [firstAnswer])).rejects.toMatchObject({ status: 404 });
   const expiring = await createGuestInvitation(created!.id, owner, {
     kind: "singleEvent", recipientGuestIds: [firstGuest.id], scopeEventIds: [reception.id], expiresAt: invitationInput.expiresAt,
   });
