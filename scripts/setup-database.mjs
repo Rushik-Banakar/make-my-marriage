@@ -23,6 +23,12 @@ try {
   await db.collection("weddings").createIndex({ slug: 1 }, { unique: true });
   const invites = db.collection("memberInvites");
   await db.collection("events").createIndex({ weddingId: 1, startAt: 1 });
+  await db.collection("expenseCategories").createIndex({ weddingId: 1, nameNormalized: 1 }, { unique: true });
+  await db.collection("expensePayers").createIndex({ weddingId: 1, displayName: 1 });
+  const expenses = db.collection("expenses");
+  await expenses.createIndex({ weddingId: 1, expenseDate: -1, _id: -1 });
+  await expenses.createIndex({ weddingId: 1, createdByAuthUserId: 1, clientRequestId: 1 },
+    { unique: true, partialFilterExpression: { clientRequestId: { $exists: true } } });
   await db.collection("tasks").createIndex({ weddingId: 1, eventId: 1, status: 1, dueAt: 1 });
   await db.collection("tasks").createIndex({ weddingId: 1, assigneeMemberIds: 1 });
   await db.collection("tasks").createIndex({ weddingId: 1, dueAt: 1 });

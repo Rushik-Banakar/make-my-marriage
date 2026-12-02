@@ -1,0 +1,60 @@
+.budget-main { max-width: 1160px; }
+.budget-heading, .budget-actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+}
+.budget-heading { margin: 1.5rem 0; }
+.budget-heading h1 { margin-bottom: .35rem; }
+.budget-main .account-button { width: auto; }
+.budget-metrics, .budget-breakdowns {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 1rem;
+}
+.budget-metrics > div {
+  display: grid; gap: .5rem; padding: 1.15rem; border: 1px solid #dce8e0; border-radius: 14px;
+  background: white; color: #173e34; overflow-wrap: anywhere;
+}
+.budget-metrics > div:first-child { background: #0a332a; border-color: #0a332a; color: white; }
+.budget-metrics > div[data-over="true"] { background: #f6e8e4; border-color: #d2aaa0; color: #733630; }
+.budget-metrics span { font-weight: 700; }
+.budget-metrics strong { font: 500 clamp(1.7rem, 3.5vw, 2.3rem)/1.1 "Newsreader Variable", Georgia, serif; }
+.budget-edit, .budget-breakdown, .budget-ledger, .expense-editor, .expense-options { margin-top: 1rem; padding: clamp(.9rem, 3vw, 1.45rem); min-width: 0; }
+.budget-main .wedding-setup-card h2 { margin-bottom: .8rem; font-size: 1.6rem; }
+.budget-breakdown ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
+.budget-breakdown li div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .5rem; overflow-wrap: anywhere; }
+.budget-breakdown progress {
+  width: 100%; height: .5rem; border: 0; border-radius: 99px; overflow: hidden;
+  background: #dae5de; accent-color: #244a40;
+}
+.budget-breakdown progress::-webkit-progress-bar { background: #dae5de; }
+.budget-breakdown progress::-webkit-progress-value { background: #244a40; }
+.budget-breakdown progress::-moz-progress-bar { background: #244a40; }
+.budget-filters { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem; }
+.budget-ledger .budget-filters { margin-bottom: 1rem; }
+.budget-filters label { flex: 1 1 135px; }
+.budget-edit label { flex: 0 1 230px; }
+.budget-main label { display: grid; min-width: 0; gap: .3rem; font-weight: 700; }
+.budget-main label span { font-weight: 400; }
+.budget-main :is(input, select, textarea) {
+  width: 100%; min-width: 0; min-height: 44px; padding: .55rem .65rem;
+  border: 1px solid #9ab3a6; border-radius: 9px; background: #f2f8f4; color: #173e34; font: inherit;
+}
+.budget-main textarea { resize: vertical; }
+.budget-main [role="alert"] { margin-top: .5rem; color: #7b2e27; }
+.budget-table { overflow-x: auto; }
+.budget-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.budget-table :is(td, th) { padding: .65rem; border-bottom: 1px solid #dce8e0; overflow-wrap: anywhere; }
+.budget-table td:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.budget-table thead { background: #edf6ef; }
+.budget-pagination { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1rem; margin-top: .65rem; }
+.expense-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.expense-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .8rem; }
+.expense-wide { grid-column: 1 / -1; }
+.expense-form .budget-amount input {
+  padding: .45rem .65rem; font: 500 1.85rem/1.2 "Newsreader Variable", Georgia, serif; font-variant-numeric: tabular-nums;
+}
+.expense-options form { display: grid; align-items: start; gap: .65rem; margin-bottom: .75rem; }
+.expense-options form + form { padding-top: .75rem; border-top: 1px solid #dce8e0; }
+.expense-options .account-button { justify-self: start; }
+.expense-remove { margin-top: 1rem; padding: .75rem; border: 1px solid #d2aaa0; border-radius: 10px; background: #f6e8e4; }
+.expense-remove .budget-actions { margin-top: .65rem; justify-content: flex-start; }
+@media (max-width: 700px) { .expense-layout { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+@media (max-width: 420px) { .expense-form { grid-template-columns: minmax(0, 1fr); } }

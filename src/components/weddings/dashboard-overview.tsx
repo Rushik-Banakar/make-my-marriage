@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { getWeddingDashboard } from "@/modules/weddings/dashboard";
+import { formatInr } from "@/modules/finance/schema";
 
 const partnerLabels = {
   joined: "Both co-owners have joined",
@@ -40,6 +41,7 @@ export function DashboardOverview({ dashboard }: {
         <Link className="account-button subtle" href={base + "/guests"}>Guest &amp; Family Directory</Link>
         <Link className="account-button subtle" href={base + "/invitations"}>Guest Invitations</Link>
         <Link className="account-button subtle" href={base + "/rsvp"}>RSVP Analytics</Link>
+        <Link className="account-button subtle" href={base + "/budget"}>Budget &amp; Expenses</Link>
         <Link className="account-button subtle" href={base + "/partner"}>
           {planning.partnerStatus === "notInvited" ? "Invite your partner" : "Manage partner"}
         </Link>
@@ -65,6 +67,18 @@ export function DashboardOverview({ dashboard }: {
           <p>{partnerLabels[planning.partnerStatus]}</p>
         </section>
       </div>
+      <section className="wedding-setup-card" aria-labelledby="dashboard-budget">
+        <div className="dashboard-section-heading">
+          <h2 id="dashboard-budget">Wedding budget</h2>
+          <Link className="account-text-link" href={base + "/budget"}>Open Budget &amp; Expenses →</Link>
+        </div>
+        <dl className="dashboard-budget">
+          <div><dt>Total budget</dt><dd>{formatInr(planning.budget.budgetPaise)}</dd></div>
+          <div><dt>Recorded spending</dt><dd>{formatInr(planning.budget.spentPaise)}</dd></div>
+          <div><dt>{planning.budget.remainingPaise < 0 ? "Over budget by" : "Remaining budget"}</dt>
+            <dd>{formatInr(Math.abs(planning.budget.remainingPaise))}</dd></div>
+        </dl>
+      </section>
       <section className="wedding-setup-card dashboard-ceremonies" aria-labelledby="dashboard-rsvp">
         <div className="dashboard-section-heading">
           <h2 id="dashboard-rsvp">Upcoming ceremony RSVPs</h2>

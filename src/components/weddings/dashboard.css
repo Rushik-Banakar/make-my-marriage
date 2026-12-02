@@ -32,6 +32,9 @@
 .dashboard-event-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-weight: 700; }
 .dashboard-event-title a { text-decoration: underline; text-underline-offset: 3px; }
 .dashboard-event-title span { padding: 2px 8px; border-radius: 20px; background: #d7eadd; color: #244a40; font-size: .75rem; }
+.dashboard-budget { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: 0; }
+.dashboard-budget div { overflow-wrap: anywhere; }
+.dashboard-budget dd { margin: .2rem 0 0; color: #173e34; font-weight: 700; }
 .dashboard-ceremonies time, .dashboard-ceremonies li p { display: block; margin-top: 4px; color: #44594f; }
 @media (max-width: 700px) {
   .dashboard-hero { flex-direction: column; align-items: stretch; }
