@@ -119,6 +119,7 @@ function InvitationRsvp({ invitation: { token, view: result }, reload }: {
       {result.headline && <h2>{result.headline}</h2>}
       <p>{result.recipients.map(guest => guest.displayName).join(", ")}</p>
       {result.message && <p className="invite-message">{result.message}</p>}
+      <a className="invite-gallery-link" href={"/gallery#" + token}>Private photo gallery →</a>
     </section>
     <form className="invite-rsvp" method="post" onSubmit={submit} aria-labelledby="rsvp-title">
       <section className={`invite-rsvp-intro${confirmation ? " invite-rsvp-confirmed" : ""}`}>

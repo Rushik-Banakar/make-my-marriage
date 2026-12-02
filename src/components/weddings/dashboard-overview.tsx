@@ -43,6 +43,7 @@ export function DashboardOverview({ dashboard }: {
         <Link className="account-button subtle" href={base + "/rsvp"}>RSVP Analytics</Link>
         <Link className="account-button subtle" href={base + "/budget"}>Budget &amp; Expenses</Link>
         <Link className="account-button subtle" href={base + "/site"}>Wedding Website</Link>
+        <Link className="account-button subtle" href={base + "/albums"}>Photo Albums</Link>
         <Link className="account-button subtle" href={base + "/partner"}>
           {planning.partnerStatus === "notInvited" ? "Invite your partner" : "Manage partner"}
         </Link>
@@ -104,6 +105,12 @@ export function DashboardOverview({ dashboard }: {
         </li>)}</ol> : <p>No outstanding tasks due in the next seven days.</p>}
       </section>
     </>}
-    {!planning && (dashboard.canViewCeremonies ? <nav className="dashboard-actions" aria-label="Organizer actions"><Link className="account-button subtle" href={schedule}>Your ceremonies</Link></nav> : <p>Your co-owners have not granted ceremony access.</p>)}
+    {!planning && <>
+      <nav className="dashboard-actions" aria-label="Organizer actions">
+        {dashboard.canViewCeremonies && <Link className="account-button subtle" href={schedule}>Your ceremonies</Link>}
+        <Link className="account-button subtle" href={base + "/albums"}>Photo Albums</Link>
+      </nav>
+      {!dashboard.canViewCeremonies && <p>Your co-owners have not granted ceremony access.</p>}
+    </>}
   </>;
 }

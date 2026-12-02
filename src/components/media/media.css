@@ -1,0 +1,43 @@
+.media-main { max-width: 1160px; }
+.media-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .75rem; margin: 1.15rem 0; }
+.media-heading h1 { margin-bottom: .4rem; }
+.media-main .account-button { width: auto; }
+.media-error { margin: .65rem 0; color: #7b3029; white-space: pre-wrap; overflow-wrap: anywhere; }
+.media-album-grid, .media-photo-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: .85rem;
+}
+.media-album-grid { margin: .75rem 0; }
+.media-main .media-section, .media-main .media-album { margin-top: .65rem; padding: clamp(.85rem, 3vw, 1.35rem); min-width: 0; overflow-wrap: anywhere; }
+.media-main .wedding-setup-card h2 { margin-bottom: .55rem; font-size: 1.65rem; }
+.media-album h2 a { text-decoration: underline; text-underline-offset: .16em; }
+.media-album .account-button { margin-top: .6rem; }
+.media-inline { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.media-inline p { color: #4c6155; }
+.media-edit { display: grid; gap: .7rem; max-width: 750px; }
+.media-edit label, .media-inline label { display: grid; gap: .25rem; font-weight: 700; min-width: 0; }
+.media-edit :is(input:not([type="checkbox"]), select, textarea), .media-inline input {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: .5rem;
+  border: 1px solid #9cb6a9; border-radius: 9px; background: #f2f8f4; color: #173e34; font: inherit;
+}
+.media-edit fieldset { display: grid; gap: .35rem; margin: 0; padding: .65rem; border: 1px solid #d6e5da; border-radius: 9px; }
+.media-edit label.media-check { display: flex; align-items: center; gap: .45rem; }
+.media-check input { width: 1rem; height: 1rem; accent-color: #244a40; }
+.media-edit > .account-button { justify-self: start; }
+.media-photo-grid { margin: .8rem 0; grid-template-columns: repeat(auto-fill, minmax(min(165px, 100%), 1fr)); }
+.media-photo { min-width: 0; border: 1px solid #dce8e0; border-radius: 12px; overflow: hidden; }
+.media-photo button:first-child { width: 100%; padding: 0; background: #edf6ef; color: #173e34; border: 0; cursor: pointer; text-align: left; font: inherit; }
+.media-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #dce8e0; }
+.media-photo span { display: block; padding: .45rem .6rem; overflow-wrap: anywhere; }
+.media-photo .account-button { margin: .35rem; }
+.media-confirm { margin-top: .85rem; padding: .6rem; background: #f7e5e1; border: 1px solid #d6aaa3; border-radius: 9px; }
+.media-confirm button { margin: .45rem .45rem 0 0; }
+.media-lightbox { margin: auto; max-width: min(95vw, 1000px); max-height: 94dvh; padding: .85rem; border: 0; border-radius: 12px; background: #0a332a; color: white; }
+.media-lightbox::backdrop { background: rgb(6 26 20 / 85%); }
+.media-lightbox figure { margin: .6rem 0 0; }
+.media-lightbox img { display: block; max-width: 100%; max-height: 72dvh; object-fit: contain; }
+.media-lightbox figcaption { margin-top: .35rem; overflow-wrap: anywhere; }
+.media-guest-hero { padding: clamp(1rem, 5vw, 2rem); margin: 1rem 0; border-radius: 16px; background: #0a332a; color: white; }
+.media-guest-hero h1 { color: white; margin-bottom: .35rem; }
+.media-guest-actions { justify-content: flex-end; }
+.media-verification { max-width: 600px; margin-inline: auto; }
+@media (max-width: 410px) { .media-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -46,6 +46,16 @@ try {
   await db.collection("rsvpResponses").createIndex({ weddingId: 1, eventId: 1, status: 1 });
   await db.collection("rsvpHistory").createIndex({ weddingId: 1, eventGuestId: 1, changedAt: -1 });
   await db.collection("guestInvitationLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await db.collection("albums").createIndex({ weddingId: 1, eventId: 1, status: 1 });
+  await db.collection("albumGrants").createIndex({ weddingId: 1, albumId: 1, guestId: 1 }, { unique: true });
+  await db.collection("albumGrants").createIndex({ weddingId: 1, guestId: 1 });
+  await db.collection("photoAssets").createIndex({ weddingId: 1, albumId: 1, status: 1, _id: -1 });
+  await db.collection("mediaUploadIntents").createIndex({ weddingId: 1, actor: 1, key: 1 }, { unique: true });
+  await db.collection("mediaUploadIntents").createIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 });
+  await db.collection("guestVerificationChallenges").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await db.collection("galleryAccessSessions").createIndex({ tokenHash: 1 }, { unique: true });
+  await db.collection("galleryAccessSessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await db.collection("galleryRateLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   await db.collection("taskTemplates").createIndex({ weddingId: 1, scope: 1, isActive: 1 });
   const applications = db.collection("taskTemplateApplications");
   await applications.createIndex({ weddingId: 1, actorAuthUserId: 1, key: 1 }, { unique: true });

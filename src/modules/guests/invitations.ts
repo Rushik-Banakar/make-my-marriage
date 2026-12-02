@@ -15,7 +15,7 @@ function parseId(value: string) {
   if (!ObjectId.isValid(value)) throw unavailable();
   return new ObjectId(value);
 }
-function digest(token: string) {
+export function invitationTokenDigest(token: string) {
   const config = readAuthEnvironment();
   if (!config) throw new Error("Invitation configuration unavailable.");
   return createHmac("sha256", config.BETTER_AUTH_SECRET).update("guest-invitation:" + token).digest("hex");
@@ -103,7 +103,7 @@ export async function createGuestInvitation(id: string, actor: string, input: un
       throw new InvitationError(422, "Every selected guest and ceremony needs at least one eligible match.");
     const token = randomBytes(32).toString("hex");
     await invitations.insertOne({ _id: invitationId, weddingId, kind: data.kind, guestGroupId, scopeEventIds,
-      tokenHash: digest(token), status: "active", expiresAt, createdAt: now, createdByAuthUserId: actor,
+      tokenHash: invitationTokenDigest(token), status: "active", expiresAt, createdAt: now, createdByAuthUserId: actor,
       headline: data.headline, message: data.message, recipientCount: rows.length,
       recipientLabel: group ? String(group.name) : recipients[0].fullName,
       ...(key ? { idempotencyKey: key, fingerprint } : {}),
@@ -144,7 +144,7 @@ async function withGuestInvitation<T>(rawToken: string, mutate: boolean, work: (
   return db.client.withSession(session => session.withTransaction(async () => {
     const options = { session };
     const invitation = await db.collection<Invitation>("invitations").findOne({
-      tokenHash: digest(token.data), status: "active", expiresAt: { $gt: new Date() },
+      tokenHash: invitationTokenDigest(token.data), status: "active", expiresAt: { $gt: new Date() },
     }, options);
     if (!invitation) throw unavailable();
     const { weddingId, scopeEventIds } = invitation;

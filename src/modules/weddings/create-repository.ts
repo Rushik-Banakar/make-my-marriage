@@ -57,7 +57,7 @@ export async function insertWeddingWithOwner(input: CreateWeddingInput, authUser
       await db.collection("weddingBudgets").insertOne({
         ...common, budgetPaise: Long.ZERO, currency: "INR", version: 1, updatedByAuthUserId: authUserId,
       }, options);
-      // Uploads stay disabled until the media milestone defines free quotas.
+      // Simulated plans are separate from the private gallery's enforced pilot limits.
       await db.collection("weddingPlans").insertOne({
         ...common, planCode: "free", maxPhotos: 0, maxStorageBytes: Long.ZERO,
         activatedAt: now, isSimulated: true,
