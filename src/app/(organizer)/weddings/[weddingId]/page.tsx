@@ -8,6 +8,7 @@ import { AccountBrand } from "@/components/account/account-brand";
 import { SignOutButton } from "@/components/account/auth-controls";
 import { WeddingLifecycleControl } from "@/components/weddings/wedding-lifecycle-control";
 import { DashboardOverview } from "@/components/weddings/dashboard-overview";
+import { publicSitePath } from "@/modules/wedding-site/schema";
 import "@/components/account/account.css";
 import "@/components/weddings/dashboard.css";
 
@@ -34,7 +35,9 @@ export default async function WeddingPage({ params }: { params: Promise<{ weddin
           {wedding.description && <div><dt>Description</dt><dd style={{ whiteSpace: "pre-wrap" }}>{wedding.description}</dd></div>}
           <div><dt>Your role</dt><dd>{wedding.myRole === "admin" ? `Co-owner · ${wedding.ownerSeat}` : "Organizer"}</dd></div>
           <div><dt>Wedding website address</dt><dd>{wedding.slug}</dd></div>
-          <div><dt>Website visibility</dt><dd>Private draft</dd></div>
+          {dashboard.planning && <div><dt>Website visibility</dt><dd>{dashboard.planning.website.liveSlug
+            ? <a className="account-text-link" href={publicSitePath(dashboard.planning.website.liveSlug)}>Published</a>
+            : "Private draft"}</dd></div>}
         </dl>
       </section>
       {wedding.myRole === "admin" && <WeddingLifecycleControl id={wedding.id} slug={wedding.slug} />}

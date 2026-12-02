@@ -37,7 +37,14 @@ export async function changeWeddingLifecycle(id: string, actor: string, confirma
       } : { $set: { slug: releasedWeddingSlug(id.toLowerCase()), previousSlug: originalSlug,
         deletedAt: now, deletedByAuthUserId: actor, updatedAt: now } }, { session });
       // Never republish automatically when restoring a workspace.
-      await db.collection("weddingSites").updateOne({ weddingId }, { $set: { isPublished: false, updatedAt: now, updatedByAuthUserId: actor } }, { session });
+      const sites = db.collection("weddingSites");
+      await sites.updateOne({ weddingId }, {
+        $set: { isPublished: false, publicEventIds: [], updatedAt: now, updatedByAuthUserId: actor },
+        $unset: { published: "", publishedAt: "" }, $inc: { version: 1 },
+      }, { session });
+      if (restore && restoredSlug !== originalSlug) {
+        await sites.updateOne({ weddingId, "draft.slug": originalSlug }, { $set: { "draft.slug": restoredSlug } }, { session });
+      }
       await db.collection("auditEvents").insertOne({ weddingId, actorAuthUserId: actor,
         action: restore ? "wedding.restored" : "wedding.deleted", entityType: "weddings", entityId: id,
         occurredAt: now, outcome: "success", createdAt: now }, { session });

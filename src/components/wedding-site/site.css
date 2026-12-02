@@ -1,0 +1,77 @@
+.site-editor { max-width: 1200px; }
+.site-editor-heading, .site-editor-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem;
+}
+.site-editor-heading { justify-content: space-between; margin: 1.25rem 0 1rem; }
+.site-editor-heading h1 { margin-bottom: .3rem; }
+.site-editor-status { padding: .3rem .75rem; border-radius: 99px; background: #f4e6c9; color: #624823; font-weight: 700; }
+.site-editor-status[data-published="true"] { background: #d8ecdf; color: #173e34; }
+.site-editor-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .65rem; }
+.site-editor .wedding-setup-card { margin-top: .8rem; padding: clamp(.8rem, 3vw, 1.35rem); }
+.site-editor-toolbar > p { flex-basis: 100%; }
+.site-editor-toolbar [role="alert"], .public-site-invite-form [role="alert"] { color: #812f2f; }
+.site-editor .account-button { width: auto; }
+.site-editor-layout { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 1rem; align-items: start; }
+.site-editor-layout .site-editor-form { display: grid; gap: 1rem; }
+.site-editor-form fieldset { display: grid; gap: .65rem; min-width: 0; margin: 0; padding: .7rem 0 0; border: 0; }
+.site-editor-form fieldset + fieldset { border-top: 1px solid #dce8e0; }
+.site-editor-form legend, .site-editor-preview h2 {
+  color: #0a332a; font: 500 1.55rem/1.2 "Newsreader Variable", Georgia, serif;
+}
+.site-editor-form label, .public-site-invite-form label { display: grid; min-width: 0; gap: .25rem; font-weight: 700; }
+.site-editor-form :is(input:not([type="checkbox"]), textarea), .public-site-invite-form input {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: .5rem .65rem;
+  border: 1px solid #9cb6a9; border-radius: 9px; background: #f2f8f4; color: #173e34; font: inherit;
+}
+.site-editor-form textarea { resize: vertical; }
+.site-editor-address { display: flex; align-items: center; gap: .45rem; }
+.site-field-hint, .site-editor-ceremony small { color: #4d6458; font-weight: 400; }
+.site-editor-ceremony label {
+  display: flex; align-items: flex-start; gap: .55rem; padding: .55rem; border: 1px solid #dce8e0; border-radius: 9px;
+}
+.site-editor-ceremony input { width: 1.1rem; height: 1.1rem; margin: .12rem 0 0; accent-color: #0a332a; }
+.site-editor-ceremony small { display: block; }
+.site-editor-preview { min-width: 0; padding-top: .8rem; }
+.site-editor-preview > h2 { margin-bottom: .55rem; }
+.public-site-page { min-height: 100vh; padding: clamp(0rem, 3vw, 2rem); background: #f1fcf4; }
+.public-wedding-site {
+  max-width: 940px; margin: 0 auto; border: 1px solid #d8e7de; border-radius: 18px; overflow: hidden;
+  background: #f1fcf4; color: #173e34; overflow-wrap: anywhere;
+}
+.public-site-hero {
+  position: relative; isolation: isolate; display: grid; align-items: end; min-height: clamp(240px, 43vw, 440px);
+  padding: clamp(1.4rem, 5vw, 4rem); background: linear-gradient(140deg, #244a40, #0a332a 75%); color: white;
+}
+.site-editor-preview .public-site-hero { min-height: 220px; padding: 1.2rem; }
+.public-site-hero img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.public-site-hero::before {
+  position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent, rgb(10 51 42 / 94%)); content: "";
+}
+.public-site-hero :is(h1, h3) {
+  margin: .4rem 0; color: white; font: 400 clamp(2.2rem, 7vw, 4.4rem)/1 "Newsreader Variable", Georgia, serif;
+}
+.site-editor-preview .public-site-hero h3 { font-size: clamp(1.8rem, 4vw, 3.25rem); }
+.public-site-hero p { color: #edf8f1; }
+.public-site-navigation {
+  display: flex; flex-wrap: wrap; gap: .4rem .85rem; align-items: center; padding: .7rem clamp(.85rem, 3vw, 1.5rem);
+  background: #e4f0e8; border-bottom: 1px solid #d8e7de;
+}
+.public-site-navigation a { color: #173e34; text-decoration: underline; text-underline-offset: .2em; }
+.public-site-content { display: grid; gap: .8rem; padding: clamp(.8rem, 3vw, 1.5rem); }
+.public-site-card { padding: clamp(.8rem, 3vw, 1.4rem); border: 1px solid #d8e7de; border-radius: 14px; background: white; }
+.public-site-card :is(h2, h4) { margin-bottom: .45rem; color: #0a332a; font: 500 1.65rem/1.2 "Newsreader Variable", Georgia, serif; }
+.public-site-message { white-space: pre-wrap; }
+.public-site-ceremonies { display: grid; margin: 0; padding: 0; list-style: none; }
+.public-site-ceremonies li { padding: .65rem 0; }
+.public-site-ceremonies li + li { border-top: 1px solid #dce8e0; }
+.public-site-ceremonies strong { color: #0a332a; }
+.public-site-invite { background: #e7f3eb; }
+.public-site-invite-form { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem; margin-top: .8rem; }
+.public-site-invite-form label { flex: 1 1 200px; }
+.public-site-invite-form button {
+  min-height: 44px; padding: .55rem .75rem; border: 0; border-radius: 9px; background: #0a332a; color: white;
+  font: inherit; cursor: pointer;
+}
+.public-site-invite-form [role="alert"] { flex-basis: 100%; }
+@media (max-width: 800px) { .site-editor-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 550px) { .public-site-page .public-wedding-site { border: 0; border-radius: 0; } }

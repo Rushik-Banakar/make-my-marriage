@@ -42,6 +42,7 @@ export function DashboardOverview({ dashboard }: {
         <Link className="account-button subtle" href={base + "/invitations"}>Guest Invitations</Link>
         <Link className="account-button subtle" href={base + "/rsvp"}>RSVP Analytics</Link>
         <Link className="account-button subtle" href={base + "/budget"}>Budget &amp; Expenses</Link>
+        <Link className="account-button subtle" href={base + "/site"}>Wedding Website</Link>
         <Link className="account-button subtle" href={base + "/partner"}>
           {planning.partnerStatus === "notInvited" ? "Invite your partner" : "Manage partner"}
         </Link>
