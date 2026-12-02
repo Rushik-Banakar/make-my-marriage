@@ -16,7 +16,7 @@ it.skipIf(process.env.RUN_DATABASE_TESTS !== "true")("keeps budget and ledger to
   const ownerId = new ObjectId(), foreignMemberId = new ObjectId(), managerMemberId = new ObjectId();
   const wid = weddingId.toHexString(), owner = "finance-fixture-" + wid;
   const member = { weddingId, status: "active" };
-  const common = { timezone: "Asia/Kolkata", brideName: "Asha", groomName: "Neel" };
+  const common = { timezone: "asia/kolkata", brideName: "Asha", groomName: "Neel" };
   try {
     await db.collection("weddings").insertMany([
       { ...common, _id: weddingId, slug: owner }, { ...common, _id: foreignId, slug: owner + "-foreign" },
@@ -70,6 +70,30 @@ it.skipIf(process.env.RUN_DATABASE_TESTS !== "true")("keeps budget and ledger to
     expect(await f.readExpenses(wid, owner, { page: 1 })).toMatchObject({ expenses: [] });
     expect(await db.collection("expenses").findOne({ weddingId })).toMatchObject({ deletedAt: expect.any(Date), version: 3 });
     expect(await db.collection("auditEvents").countDocuments({ weddingId })).toBe(4);
+
+    const reportRow = { weddingId, eventId, categoryId: new ObjectId(category.id), payerId: new ObjectId(payer.id),
+      createdByAuthUserId: owner, title: "Catering", notes: "Private note", amountPaise: Long.fromNumber(101) };
+    const expenses = db.collection("expenses");
+    await expenses.insertMany([
+      ...Array.from({ length: 25 }, () => ({ ...reportRow, expenseDate: new Date("2026-12-01T18:30:00.000Z") })),
+      { ...reportRow, expenseDate: new Date("2026-12-02T18:29:59.999Z") },
+      { ...reportRow, expenseDate: new Date("2026-12-01T18:29:59.999Z") },
+      { ...reportRow, expenseDate: new Date("2026-12-02T18:30:00.000Z") },
+      { ...reportRow, eventId: null, expenseDate: new Date("2026-12-02T12:00:00.000Z") },
+      { ...reportRow, deletedAt: new Date(), expenseDate: new Date("2026-12-02T12:00:00.000Z") },
+    ]);
+    const reportFilter = { eventId: eventId.toHexString(), from: "2026-12-02", to: "2026-12-02" };
+    const report = await f.readExpenseReport(wid, owner, { ...reportFilter, page: 2 });
+    const exported = await f.readExpenseExport(wid, owner, reportFilter);
+    expect(report).toMatchObject({ count: 26, page: 2, pages: 2, filtered: { spentPaise: 2626 }, overall: { spentPaise: 2929 } });
+    expect(report.rows).toEqual(exported.rows.slice(25));
+    expect(exported.rows).toHaveLength(26);
+    expect(exported.totalPaise).toBe(report.filtered.spentPaise);
+    expect(exported.rows.every(row => row.date === "2026-12-02" && row.ceremony === "Mehendi")).toBe(true);
+    expect(JSON.stringify(exported)).not.toMatch(/Private note|createdByAuthUserId/);
+    expect(await f.readExpenseExport(wid, owner, { ...reportFilter, eventId: "none" })).toMatchObject({ totalPaise: 101 });
+    await expect(f.readExpenseExport(wid, owner + "-manager", reportFilter)).rejects.toMatchObject({ status: 404 });
+    await expect(f.readExpenseExport(wid, owner, { eventId: foreignEvent.toHexString() })).rejects.toMatchObject({ status: 404 });
   } finally {
     await Promise.all(["weddingMembers", "events", "weddingBudgets", "expenseCategories", "expensePayers", "expenses", "auditEvents"]
       .map(name => db.collection(name).deleteMany({ weddingId: { $in: [weddingId, foreignId] } })));

@@ -7,8 +7,8 @@ import { localMinute } from "@/modules/planning/events-schema";
 export type FinanceWorkspace = Awaited<ReturnType<typeof readFinanceWorkspace>>;
 type Breakdown = FinanceWorkspace["summary"]["breakdown"]["categories"];
 
-function BreakdownCard({ title, items, names, spent, fallback }: {
-  title: string; items: Breakdown; names: Map<string, string>; spent: number; fallback: string;
+export function BreakdownCard({ title, items, names, spent, fallback, empty = "Record an expense to see a breakdown." }: {
+  title: string; items: Breakdown; names: Map<string, string>; spent: number; fallback: string; empty?: string;
 }) {
   return <section className="wedding-setup-card budget-breakdown">
     <h2>{title}</h2>
@@ -16,7 +16,7 @@ function BreakdownCard({ title, items, names, spent, fallback }: {
       <div><span>{names.get(item.id) ?? fallback}</span><strong>{formatInr(item.amountPaise)}</strong></div>
       <progress value={item.amountPaise} max={spent}
         aria-label={(names.get(item.id) ?? fallback) + " share of recorded spending"} />
-    </li>)}</ul> : <p>Record an expense to see a breakdown.</p>}
+    </li>)}</ul> : <p>{empty}</p>}
   </section>;
 }
 
@@ -46,7 +46,10 @@ export function BudgetWorkspace({ base, workspace, filter, showEditor }: {
       <div className="budget-actions">
         {showEditor
           ? <Link className="account-button subtle" href={href()}>Back to ledger</Link>
-          : <Link className="account-button" href={href({ edit: "new" })} prefetch={false}>Record expense</Link>}
+          : <>
+            <Link className="account-button subtle" href={base + "/budget/reports"} prefetch={false}>Expense reports</Link>
+            <Link className="account-button" href={href({ edit: "new" })} prefetch={false}>Record expense</Link>
+          </>}
       </div>
     </div>
     <div className="budget-metrics">

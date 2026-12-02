@@ -1,0 +1,18 @@
+.expense-report .expense-report-filters { margin-top: 0; padding: clamp(.9rem, 3vw, 1.45rem); }
+.expense-report-filters [role="alert"] { flex: 1 0 100%; }
+.expense-report-timezone { margin-top: .5rem; color: #465c51; font-size: .9rem; }
+.expense-report-summary {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem;
+}
+.expense-report-summary .wedding-setup-card { margin-top: 1rem; padding: clamp(.9rem, 3vw, 1.45rem); }
+.expense-report-budget dl { display: flex; flex-wrap: wrap; gap: .65rem 1.35rem; margin: .75rem 0; }
+.expense-report-budget dl div { display: grid; gap: .2rem; }
+.expense-report-budget dd { margin: 0; color: #173e34; font-weight: 700; overflow-wrap: anywhere; }
+.expense-report-summary .expense-report-selection { background: #0a332a; border-color: #0a332a; color: white; }
+.expense-report-selection h2 { color: white; }
+.expense-report-selection strong { display: block; font: 500 clamp(1.7rem, 4vw, 2.45rem)/1.1 "Newsreader Variable", Georgia, serif; overflow-wrap: anywhere; }
+.expense-report-selection p { margin-top: .5rem; color: #e0eee7; }
+.expense-report .budget-table tfoot { background: #edf6ef; font-weight: 700; }
+@media (max-width: 680px) {
+  .expense-report-summary { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

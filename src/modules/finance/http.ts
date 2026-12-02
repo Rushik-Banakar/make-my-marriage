@@ -4,12 +4,13 @@ import { getSession } from "@/lib/auth/server";
 import { readJsonBody, RequestBodyError } from "@/lib/http/json-body";
 import { withRequestLog } from "@/lib/http/request-log";
 import { apiError, apiSuccess } from "@/lib/http/responses";
+import { expenseCsv } from "@/modules/finance/csv";
 import { addCategory, addPayer, createExpense, FinanceError, readBudget, readCategories, readExpense, readExpenses, readFinanceSummary,
-  readPayers, removeExpense, setBudget, updateExpense } from "@/modules/finance/finance";
-import { ledgerFilter } from "@/modules/finance/schema";
+  readExpenseExport, readPayers, removeExpense, setBudget, updateExpense } from "@/modules/finance/finance";
+import { expenseExportFilter, ledgerFilter } from "@/modules/finance/schema";
 
 export type FinanceContext = { params: Promise<{ weddingId: string; expenseId?: string }> };
-type Target = "budget" | "expense-summary" | "expenses" | "expense" | "expense-categories" | "expense-payers";
+type Target = "budget" | "expense-summary" | "expense-export" | "expenses" | "expense" | "expense-categories" | "expense-payers";
 
 export function financeRequest(request: Request, { params }: FinanceContext, target: Target) {
   return withRequestLog(request, "finance." + target, async () => {
@@ -25,6 +26,19 @@ export function financeRequest(request: Request, { params }: FinanceContext, tar
           case "expense-categories": return apiSuccess(await readCategories(weddingId, actor));
           case "expense-payers": return apiSuccess(await readPayers(weddingId, actor));
           case "expense": return apiSuccess(await readExpense(weddingId, actor, expenseId));
+          case "expense-export": {
+            const params = new URL(request.url).searchParams;
+            const query = Object.fromEntries(params);
+            if (params.size !== Object.keys(query).length)
+              return apiError(422, "VALIDATION_FAILED", "Use each export filter only once.");
+            const filter = expenseExportFilter.parse(query);
+            const report = await readExpenseExport(weddingId, actor, filter);
+            return new Response(expenseCsv(report.rows, report.totalPaise), { headers: {
+              "Content-Type": "text/csv; charset=utf-8",
+              "Content-Disposition": 'attachment; filename="wedding-expenses.csv"',
+              "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+            } });
+          }
           case "expenses": return apiSuccess(await readExpenses(weddingId, actor,
             ledgerFilter.parse(Object.fromEntries(new URL(request.url).searchParams))));
         }

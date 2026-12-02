@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { Decimal128, Long, ObjectId, type ClientSession, type Db, type Filter, type WithId } from "mongodb";
 import { getDatabase } from "@/lib/db/mongodb";
 import { findWeddingAdmin } from "@/lib/permissions/wedding-access";
-import { budgetInput, categoryInput, expenseDelete, expenseInput, expensePatch, expensePageSize, payerInput,
-  type LedgerFilter } from "@/modules/finance/schema";
+import { budgetInput, categoryInput, expenseDelete, expenseExportLimit, expenseInput, expensePatch, expensePageSize, payerInput,
+  type ExpenseReportRow, type LedgerFilter, type ReportFilter } from "@/modules/finance/schema";
 
 type Budget = { weddingId: ObjectId; budgetPaise: Long | number; version: number; currency: "INR" };
 type Category = { weddingId: ObjectId; name: string; nameNormalized: string; status: "active" | "archived"; createdAt: Date };
@@ -250,6 +250,22 @@ function expenseMatch(weddingId: ObjectId, filter: LedgerFilter): Filter<Expense
   };
 }
 
+function localExpenseDate(timezone: string) {
+  // Intl accepts case-insensitive IANA names, while MongoDB needs canonical casing.
+  const canonical = new Intl.DateTimeFormat("en", { timeZone: timezone }).resolvedOptions().timeZone;
+  return { $dateToString: { format: "%Y-%m-%d", date: "$expenseDate", timezone: canonical } };
+}
+
+function reportMatch({ weddingId, wedding }: Context, filter: ReportFilter): Filter<Expense> {
+  const match = expenseMatch(weddingId, { event: filter.eventId, page: 1 });
+  if (!filter.from && !filter.to) return match;
+  const date = localExpenseDate(wedding.timezone);
+  return { ...match, $expr: { $and: [
+    ...(filter.from ? [{ $gte: [date, filter.from] }] : []),
+    ...(filter.to ? [{ $lte: [date, filter.to] }] : []),
+  ] } };
+}
+
 async function readLedger(context: Context, filter: LedgerFilter) {
   const { db, session, weddingId } = context;
   const expenses = db.collection<Expense>("expenses"), query = expenseMatch(weddingId, filter);
@@ -263,12 +279,12 @@ async function readLedger(context: Context, filter: LedgerFilter) {
 export const readExpenses = (wid: string, actor: string, filter: LedgerFilter) =>
   withFinance(wid, actor, false, context => readLedger(context, filter));
 
-async function summary(context: Context, grouped: boolean) {
-  const { db, session, weddingId } = context;
+async function summary(context: Context, grouped: boolean, match: Filter<Expense> = { weddingId: context.weddingId, ...live }) {
+  const { db, session } = context;
   const budget = await getBudget(context);
   const key = grouped ? { category: "$categoryId", payer: "$payerId", event: "$eventId" } : null;
   const groups = await db.collection<Expense>("expenses").aggregate<Group>([
-    { $match: { weddingId, ...live } }, { $group: { _id: key, paise: { $sum: { $toDecimal: "$amountPaise" } } } },
+    { $match: match }, { $group: { _id: key, paise: { $sum: { $toDecimal: "$amountPaise" } } } },
   ], { session }).toArray();
   const spend = { categories: new Map<string, number>(), ceremonies: new Map<string, number>(), payers: new Map<string, number>() };
   let spentPaise = 0;
@@ -294,13 +310,70 @@ async function summary(context: Context, grouped: boolean) {
 export const readFinanceSummary = (wid: string, actor: string, grouped = true) =>
   withFinance(wid, actor, false, context => summary(context, grouped));
 
+const listCeremonies = ({ db, session, weddingId }: Context) =>
+  db.collection<Ceremony>("events").find({ weddingId }, { session,
+    projection: { name: 1, status: 1 } }).sort({ startAt: 1, _id: 1 }).toArray();
+
+async function reportLabels(context: Context, filter: ReportFilter) {
+  const events = await listCeremonies(context);
+  if (filter.eventId && filter.eventId !== "none" && !events.some(event => event._id.toHexString() === filter.eventId))
+    throw missing();
+  const categories = (await listCategories(context)).map(categoryView);
+  const payers = (await listPayers(context)).map(payerView);
+  const ceremonies = events.map(event => ({ id: event._id.toHexString(), name: event.name, status: event.status }));
+  return { categories, payers, ceremonies };
+}
+
+async function reportRows(context: Context, match: Filter<Expense>, labels: Awaited<ReturnType<typeof reportLabels>>,
+  skip: number, limit: number) {
+  const { db, session, wedding } = context;
+  const rows = await db.collection("expenses").aggregate<Pick<Expense, "eventId" | "categoryId" | "payerId" | "title" | "amountPaise">
+    & { _id: ObjectId; date: string }>([
+      { $match: match }, { $sort: { expenseDate: -1, _id: -1 } }, { $skip: skip }, { $limit: limit },
+      { $project: { date: localExpenseDate(wedding.timezone), eventId: 1, categoryId: 1, payerId: 1, title: 1, amountPaise: 1 } },
+    ], { session }).toArray();
+  const byId = (items: { id: string; name: string }[]) => new Map(items.map(item => [item.id, item.name]));
+  const categories = byId(labels.categories), payers = byId(labels.payers), ceremonies = byId(labels.ceremonies);
+  return rows.map((row): ExpenseReportRow & { id: string } => ({
+    id: row._id.toHexString(), date: row.date, title: row.title, amountPaise: money(row.amountPaise),
+    category: categories.get(row.categoryId.toHexString()) ?? "Unavailable category",
+    payer: payers.get(row.payerId.toHexString()) ?? "Unavailable payer",
+    ceremony: row.eventId ? ceremonies.get(row.eventId.toHexString()) ?? "Unavailable ceremony" : "Wedding-wide",
+  }));
+}
+
+export function readExpenseReport(wid: string, actor: string, filter: ReportFilter & { page: number }) {
+  return withFinance(wid, actor, false, async context => {
+    const { db, session, wedding } = context;
+    const labels = await reportLabels(context, filter);
+    const query = reportMatch(context, filter);
+    const count = await db.collection<Expense>("expenses").countDocuments(query, { session });
+    const pages = Math.max(1, Math.ceil(count / expensePageSize));
+    const page = Math.min(filter.page, pages);
+    const filtered = await summary(context, true, query);
+    const overall = filter.eventId || filter.from || filter.to ? await summary(context, false) : filtered;
+    const rows = count ? await reportRows(context, query, labels, (page - 1) * expensePageSize, expensePageSize) : [];
+    return { labels, timezone: wedding.timezone, filtered, overall, rows, count, page, pages };
+  });
+}
+
+export function readExpenseExport(wid: string, actor: string, filter: ReportFilter) {
+  return withFinance(wid, actor, false, async context => {
+    const labels = await reportLabels(context, filter);
+    const rows = await reportRows(context, reportMatch(context, filter), labels, 0, expenseExportLimit + 1);
+    if (rows.length > expenseExportLimit) throw new FinanceError(422, "EXPORT_TOO_LARGE", "Narrow the date range or choose a ceremony to export at most 5,000 expenses.");
+    const totalPaise = rows.reduce((total, row) => total + row.amountPaise, 0);
+    if (!Number.isSafeInteger(totalPaise)) throw new Error("Expense total exceeds supported range.");
+    return { rows, totalPaise };
+  });
+}
+
 export function readFinanceWorkspace(wid: string, actor: string, filter: LedgerFilter, edit?: string) {
   return withFinance(wid, actor, false, async context => {
     const { db, session, wedding, weddingId } = context;
     const categories = (await listCategories(context)).map(categoryView);
     const payers = (await listPayers(context)).map(payerView);
-    const events = await db.collection<Ceremony>("events").find({ weddingId }, { session,
-      projection: { name: 1, status: 1 } }).sort({ startAt: 1, _id: 1 }).toArray();
+    const events = await listCeremonies(context);
     const members = await db.collection<Member>("weddingMembers").find({ weddingId, status: "active" }, {
       session, projection: { displayName: 1, ownerSeat: 1 },
     }).toArray();

@@ -26,6 +26,21 @@ export const ledgerFilter = z.strictObject({
 });
 export type LedgerFilter = z.output<typeof ledgerFilter>;
 export const expensePageSize = 25;
+const reportFields = {
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  eventId: z.union([financeId, z.literal("none")]).optional(),
+};
+const orderedRange = ({ from, to }: { from?: string; to?: string }) => !from || !to || from <= to;
+const dateRangeError = { path: ["to"], message: "End date must be on or after the start date." };
+export const reportFilter = z.strictObject(reportFields).refine(orderedRange, dateRangeError);
+export const reportPageFilter = z.strictObject({ ...reportFields, page: ledgerFilter.shape.page }).refine(orderedRange, dateRangeError);
+export const expenseExportFilter = z.strictObject({
+  ...reportFields, format: z.literal("csv").default("csv"),
+}).refine(orderedRange, dateRangeError);
+export type ReportFilter = z.infer<typeof reportFilter>;
+export type ExpenseReportRow = { date: string; ceremony: string; category: string; payer: string; title: string; amountPaise: number };
+export const expenseExportLimit = 5000;
 
 // Read decimal text into integer paise before touching binary floating point.
 export function parseInr(value: string) {
